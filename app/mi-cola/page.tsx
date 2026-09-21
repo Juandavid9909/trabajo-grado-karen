@@ -140,23 +140,23 @@ export default function MiColaPage() {
         return {
           icon: CheckCircle2,
           text: "Completado",
-          classes: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-          buttonClasses: "bg-emerald-600/30 text-emerald-200 border-emerald-500/50 hover:bg-emerald-600/50",
+          classes: "bg-emerald-50 text-emerald-800 border-emerald-300",
+          buttonClasses: "bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 shadow-xs",
         };
       case EstadoEtapa.EN_PROCESO:
         return {
           icon: PlayCircle,
           text: "En Proceso",
-          classes: "bg-blue-500/20 text-blue-300 border-blue-500/40 animate-pulse",
-          buttonClasses: "bg-blue-600/30 text-blue-200 border-blue-500/50 hover:bg-blue-600/50",
+          classes: "bg-blue-50 text-blue-800 border-blue-300 animate-pulse",
+          buttonClasses: "bg-indigo-600 text-white border-transparent hover:bg-indigo-700 shadow-xs",
         };
       case EstadoEtapa.PENDIENTE:
       default:
         return {
           icon: Clock,
           text: "Pendiente",
-          classes: "bg-slate-800/60 text-slate-400 border-slate-700/60",
-          buttonClasses: "bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700/80",
+          classes: "bg-slate-100 text-slate-700 border-slate-300",
+          buttonClasses: "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 shadow-xs",
         };
     }
   };
@@ -164,31 +164,31 @@ export default function MiColaPage() {
   const getNivelBadge = (nivel: string) => {
     switch (nivel) {
       case "Muy Alta":
-        return "bg-rose-500/20 text-rose-300 border-rose-500/40";
+        return "bg-rose-100 text-rose-800 border-rose-300";
       case "Alta":
-        return "bg-orange-500/20 text-orange-300 border-orange-500/40";
+        return "bg-orange-100 text-orange-800 border-orange-300";
       case "Media":
-        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        return "bg-amber-100 text-amber-800 border-amber-300";
       case "Baja":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+        return "bg-emerald-100 text-emerald-800 border-emerald-300";
       default:
-        return "bg-teal-500/20 text-teal-300 border-teal-500/40";
+        return "bg-teal-100 text-teal-800 border-teal-300";
     }
   };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Encabezado y Selector de Auxiliar */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+          <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600">
             <ListTodo className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Panel de Trabajo del Auxiliar Operativo
             </h1>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               Seguimiento secuencial de las 3 etapas consecutivas por pedido.
             </p>
           </div>
@@ -196,18 +196,18 @@ export default function MiColaPage() {
 
         {/* Selector de Auxiliar para simulación/conmutación de usuario */}
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 shadow-inner">
-            <User className="w-4 h-4 text-indigo-400 shrink-0" />
-            <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+          <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-1.5 shadow-xs">
+            <User className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
               Operador:
             </span>
             <select
               value={selectedAuxiliarId}
               onChange={(e) => handleAuxiliarChange(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
             >
               {auxiliares.map((aux) => (
-                <option key={aux.id} value={aux.id} className="bg-slate-900">
+                <option key={aux.id} value={aux.id} className="text-slate-900">
                   {aux.nombre}
                 </option>
               ))}
@@ -217,7 +217,7 @@ export default function MiColaPage() {
           <button
             onClick={() => fetchAuxiliaresAndOrders()}
             disabled={loading}
-            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+            className="p-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
             title="Recargar cola"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -228,12 +228,12 @@ export default function MiColaPage() {
       {/* Resumen del Auxiliar Seleccionado */}
       {selectedAuxiliar && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Pedidos en Cola Activa
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-indigo-300">
+              <span className="text-3xl font-black text-indigo-700">
                 {pedidosActivos.length}
               </span>
               <span className="text-xs text-slate-500 font-medium">
@@ -242,12 +242,12 @@ export default function MiColaPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Tiempo Pendiente de Gestión
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-cyan-300">
+              <span className="text-3xl font-black text-blue-700">
                 {cargaPendienteMinutos}
               </span>
               <span className="text-xs text-slate-500 font-medium">
@@ -256,12 +256,12 @@ export default function MiColaPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Pedidos Finalizados Hoy
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-emerald-400">
+              <span className="text-3xl font-black text-emerald-700">
                 {pedidosFinalizados.length}
               </span>
               <span className="text-xs text-slate-500 font-medium">
@@ -273,34 +273,34 @@ export default function MiColaPage() {
       )}
 
       {/* Barra de Filtro de Estado */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setStatusFilter("ACTIVOS")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               statusFilter === "ACTIVOS"
-                ? "bg-indigo-600/30 text-indigo-300 border border-indigo-500/40"
-                : "text-slate-400 hover:text-white"
+                ? "bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Cola Activa ({pedidosActivos.length})
           </button>
           <button
             onClick={() => setStatusFilter("FINALIZADOS")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               statusFilter === "FINALIZADOS"
-                ? "bg-emerald-600/30 text-emerald-300 border border-emerald-500/40"
-                : "text-slate-400 hover:text-white"
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Finalizados ({pedidosFinalizados.length})
           </button>
           <button
             onClick={() => setStatusFilter("TODOS")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
               statusFilter === "TODOS"
-                ? "bg-slate-800 text-slate-200 border border-slate-700"
-                : "text-slate-400 hover:text-white"
+                ? "bg-slate-200 text-slate-800 border border-slate-300"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Todos ({pedidos.length})
@@ -314,14 +314,14 @@ export default function MiColaPage() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-44 rounded-2xl bg-slate-900/50 border border-slate-800 animate-pulse"
+              className="h-44 rounded-2xl bg-white border border-slate-200 animate-pulse shadow-xs"
             />
           ))}
         </div>
       ) : displayedPedidos.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-slate-900/40 border border-dashed border-slate-800">
-          <Sparkles className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <p className="text-slate-300 font-semibold">
+        <div className="p-12 text-center rounded-2xl bg-white border border-dashed border-slate-300 shadow-xs">
+          <Sparkles className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <p className="text-slate-800 font-bold">
             {statusFilter === "ACTIVOS"
               ? "¡No tienes pedidos pendientes en tu cola de trabajo!"
               : "No se encontraron pedidos con este filtro."}
@@ -341,16 +341,16 @@ export default function MiColaPage() {
             return (
               <div
                 key={pedido.id}
-                className={`p-6 rounded-2xl border backdrop-blur-xl transition-all ${
+                className={`p-6 rounded-2xl border transition-all ${
                   isCompleted
-                    ? "bg-slate-950/40 border-slate-800/60 opacity-80 hover:opacity-100"
-                    : "bg-slate-900/80 border-slate-800 shadow-xl shadow-slate-950/40"
+                    ? "bg-slate-50/70 border-slate-200 opacity-90 hover:opacity-100 shadow-xs"
+                    : "bg-white border-slate-200 shadow-xs hover:border-slate-300"
                 }`}
               >
                 {/* Cabecera del Pedido */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-xl font-black text-white tracking-wider">
+                    <span className="font-mono text-xl font-black text-slate-900 tracking-wider">
                       {pedido.codigoCompleto}
                     </span>
                     <span
@@ -361,26 +361,26 @@ export default function MiColaPage() {
                       Dificultad {pedido.nivelDificultad} ({pedido.scoreDificultad.toFixed(2)})
                     </span>
                     {isCompleted && (
-                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3" /> Finalizado
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="flex items-center gap-1 text-cyan-300 font-mono font-semibold">
-                      <Clock className="w-4 h-4 text-cyan-400" />
+                  <div className="flex items-center gap-4 text-xs font-medium">
+                    <span className="flex items-center gap-1 text-slate-800 font-mono font-bold">
+                      <Clock className="w-4 h-4 text-indigo-600" />
                       SLA: {pedido.esfuerzoMinutosEstimado} min
                     </span>
-                    <span className="text-slate-400">
+                    <span className="text-slate-600">
                       Ítems:{" "}
-                      <strong className="text-slate-200">
+                      <strong className="text-slate-900 font-bold">
                         {pedido.prefijoRel?.items_promedio}
                       </strong>
                     </span>
-                    <span className="text-slate-400">
+                    <span className="text-slate-600">
                       Aduana:{" "}
-                      <strong className="text-slate-200">
+                      <strong className="text-slate-900 font-bold">
                         {pedido.prefijoRel?.lugar_nacionalizacion}
                       </strong>
                     </span>
@@ -389,25 +389,25 @@ export default function MiColaPage() {
 
                 {/* Tracker de 3 Etapas Consecutivas */}
                 <div className="mt-5 space-y-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
                     Progreso de Etapas Operativas (Desarrollo Consecutivo):
                   </span>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {/* Etapa 1: Grabación de Factura */}
-                    <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-slate-200">
+                          <span className="text-xs font-bold text-slate-800">
                             Etapa 1
                           </span>
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${etapa1.classes}`}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${etapa1.classes}`}
                           >
                             {etapa1.text}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 font-medium">
+                        <p className="text-xs text-slate-900 font-bold">
                           Grabación de Factura
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -424,21 +424,21 @@ export default function MiColaPage() {
                           )
                         }
                         disabled={updatingId === pedido.id}
-                        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa1.buttonClasses}`}
+                        className={`w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa1.buttonClasses}`}
                       >
                         {pedido.etapa1_grabacion === EstadoEtapa.COMPLETADO ? (
                           <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                             Completada (Reabrir)
                           </>
                         ) : pedido.etapa1_grabacion === EstadoEtapa.EN_PROCESO ? (
                           <>
-                            <PlayCircle className="w-3.5 h-3.5 text-blue-400" />
+                            <PlayCircle className="w-3.5 h-3.5" />
                             Marcar como Completada
                           </>
                         ) : (
                           <>
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            <Clock className="w-3.5 h-3.5 text-slate-500" />
                             Iniciar Grabación
                           </>
                         )}
@@ -446,19 +446,19 @@ export default function MiColaPage() {
                     </div>
 
                     {/* Etapa 2: Clasificación y Descripciones Mínimas */}
-                    <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-slate-200">
+                          <span className="text-xs font-bold text-slate-800">
                             Etapa 2
                           </span>
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${etapa2.classes}`}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${etapa2.classes}`}
                           >
                             {etapa2.text}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 font-medium">
+                        <p className="text-xs text-slate-900 font-bold">
                           Clasificación Arancelaria
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -475,21 +475,21 @@ export default function MiColaPage() {
                           )
                         }
                         disabled={updatingId === pedido.id}
-                        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa2.buttonClasses}`}
+                        className={`w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa2.buttonClasses}`}
                       >
                         {pedido.etapa2_clasificacion === EstadoEtapa.COMPLETADO ? (
                           <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                             Completada (Reabrir)
                           </>
                         ) : pedido.etapa2_clasificacion === EstadoEtapa.EN_PROCESO ? (
                           <>
-                            <PlayCircle className="w-3.5 h-3.5 text-blue-400" />
+                            <PlayCircle className="w-3.5 h-3.5" />
                             Marcar como Completada
                           </>
                         ) : (
                           <>
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            <Clock className="w-3.5 h-3.5 text-slate-500" />
                             Iniciar Clasificación
                           </>
                         )}
@@ -497,19 +497,19 @@ export default function MiColaPage() {
                     </div>
 
                     {/* Etapa 3: Declaración y Liquidación */}
-                    <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between gap-3">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-bold text-slate-200">
+                          <span className="text-xs font-bold text-slate-800">
                             Etapa 3
                           </span>
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${etapa3.classes}`}
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${etapa3.classes}`}
                           >
                             {etapa3.text}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 font-medium">
+                        <p className="text-xs text-slate-900 font-bold">
                           Declaración y Liquidación
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -526,21 +526,21 @@ export default function MiColaPage() {
                           )
                         }
                         disabled={updatingId === pedido.id}
-                        className={`w-full py-2 px-3 rounded-lg text-xs font-semibold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa3.buttonClasses}`}
+                        className={`w-full py-2 px-3 rounded-lg text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${etapa3.buttonClasses}`}
                       >
                         {pedido.etapa3_liquidacion === EstadoEtapa.COMPLETADO ? (
                           <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                             Completada (Reabrir)
                           </>
                         ) : pedido.etapa3_liquidacion === EstadoEtapa.EN_PROCESO ? (
                           <>
-                            <PlayCircle className="w-3.5 h-3.5 text-blue-400" />
+                            <PlayCircle className="w-3.5 h-3.5" />
                             Completar y Finalizar Pedido
                           </>
                         ) : (
                           <>
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            <Clock className="w-3.5 h-3.5 text-slate-500" />
                             Iniciar Liquidación
                           </>
                         )}
@@ -551,13 +551,13 @@ export default function MiColaPage() {
 
                 {/* Nota de Descuento de Carga */}
                 {isCompleted && (
-                  <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs text-emerald-300/80">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <div className="mt-4 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs text-emerald-800">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       Pedido 100% completado. El esfuerzo de {pedido.esfuerzoMinutosEstimado} min ha sido descontado de la cola activa del auxiliar.
                     </span>
                     {pedido.fechaFinalizacion && (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-slate-500 font-medium">
                         Finalizado el: {new Date(pedido.fechaFinalizacion).toLocaleString()}
                       </span>
                     )}

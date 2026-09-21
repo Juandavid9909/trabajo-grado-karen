@@ -166,16 +166,16 @@ export default function ParametrizacionPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Encabezado */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+          <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600">
             <Settings className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Parametrización de Prefijos y Tiempos SLA
             </h1>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-slate-500 mt-1">
               Configura los atributos aduaneros, factores de complejidad y tiempos estándar por ítem.
             </p>
           </div>
@@ -185,14 +185,14 @@ export default function ParametrizacionPage() {
           <button
             onClick={fetchPrefijos}
             disabled={loading}
-            className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
 
           <button
             onClick={openNewModal}
-            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nuevo Prefijo
@@ -209,18 +209,18 @@ export default function ParametrizacionPage() {
             placeholder="Buscar por prefijo, proveedor o tipo..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-10 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+          <span className="text-xs text-slate-500 font-medium whitespace-nowrap">
             Sector:
           </span>
           <select
             value={sectorFilter}
             onChange={(e) => setSectorFilter(e.target.value)}
-            className="h-10 px-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 focus:outline-none"
+            className="h-10 px-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 shadow-xs"
           >
             <option value="ALL">Todos los Sectores</option>
             <option value="AUTOS">Autos</option>
@@ -231,9 +231,9 @@ export default function ParametrizacionPage() {
       </div>
 
       {/* Tabla CRUD de Prefijos */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-xl shadow-xl">
-        <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-950/80 uppercase text-[10px] tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <table className="w-full text-left text-xs text-slate-700">
+          <thead className="bg-slate-50 uppercase text-[10px] tracking-wider text-slate-500 font-semibold border-b border-slate-200">
             <tr>
               <th className="py-3.5 px-4">Prefijo / Proveedor</th>
               <th className="py-3.5 px-4">Sector / Mercancía</th>
@@ -244,10 +244,10 @@ export default function ParametrizacionPage() {
               <th className="py-3.5 px-4 text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-slate-100">
             {filteredPrefijos.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-10 text-slate-500 font-medium">
+                <td colSpan={7} className="text-center py-10 text-slate-400 font-medium">
                   No se encontraron prefijos parametrizados.
                 </td>
               </tr>
@@ -255,35 +255,35 @@ export default function ParametrizacionPage() {
               filteredPrefijos.map((p) => (
                 <tr
                   key={p.id}
-                  className="hover:bg-slate-800/30 transition-colors"
+                  className="hover:bg-slate-50/80 transition-colors"
                 >
-                  <td className="py-4 px-4 font-mono font-bold text-white">
+                  <td className="py-4 px-4 font-mono font-bold text-slate-900">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-indigo-950/80 border border-indigo-800/60 text-indigo-300 text-sm">
+                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold text-sm">
                         {p.prefijo}
                       </span>
-                      <span className="font-sans text-slate-400 font-normal text-xs">
+                      <span className="font-sans text-slate-600 font-normal text-xs">
                         {p.subcategoria_proveedor || "Sin proveedor"}
                       </span>
                     </div>
                   </td>
 
                   <td className="py-4 px-4">
-                    <span className="font-semibold text-slate-200 block">
+                    <span className="font-semibold text-slate-800 block">
                       {p.categoria_sector}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
+                    <span className="text-[11px] text-slate-500 font-mono">
                       {p.tipo_mercancia}
                     </span>
                   </td>
 
-                  <td className="py-4 px-4 font-mono font-semibold text-slate-200">
+                  <td className="py-4 px-4 font-mono font-semibold text-slate-800">
                     {p.items_promedio} líneas
                   </td>
 
-                  <td className="py-4 px-4 text-slate-300">
+                  <td className="py-4 px-4 text-slate-700">
                     <div>
-                      <span>{p.lugar_nacionalizacion}</span>
+                      <span className="font-medium text-slate-800">{p.lugar_nacionalizacion}</span>
                       <span className="block text-[11px] text-slate-500">
                         {p.via_transporte} • Origen: {p.pais_procedencia}
                       </span>
@@ -295,8 +295,8 @@ export default function ParametrizacionPage() {
                       <span
                         className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${
                           p.requiere_registro_importacion
-                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                            : "bg-slate-800 text-slate-500"
+                            ? "bg-amber-50 text-amber-800 border border-amber-200"
+                            : "bg-slate-100 text-slate-500 border border-slate-200"
                         }`}
                       >
                         VUCE: {p.requiere_registro_importacion ? "Sí (+30m)" : "No"}
@@ -304,8 +304,8 @@ export default function ParametrizacionPage() {
                       <span
                         className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${
                           p.requiere_criterio_origen
-                            ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
-                            : "bg-slate-800 text-slate-500"
+                            ? "bg-cyan-50 text-cyan-800 border border-cyan-200"
+                            : "bg-slate-100 text-slate-500 border border-slate-200"
                         }`}
                       >
                         TLC: {p.requiere_criterio_origen ? "Sí" : "No"}
@@ -313,7 +313,7 @@ export default function ParametrizacionPage() {
                     </div>
                   </td>
 
-                  <td className="py-4 px-4 text-[11px] font-mono text-slate-400">
+                  <td className="py-4 px-4 text-[11px] font-mono text-slate-600">
                     <div>Grab: {p.tiempo_grabacion_min_per_item}m</div>
                     <div>Clasif: {p.tiempo_clasificacion_min_per_item}m</div>
                     <div>Liq: {p.tiempo_liquidacion_min_per_item}m</div>
@@ -323,14 +323,14 @@ export default function ParametrizacionPage() {
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => openEditModal(p)}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
                         title="Editar prefijo"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(p.id, p.prefijo)}
-                        className="p-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-900/40 transition-colors"
+                        className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
                         title="Eliminar prefijo"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -346,23 +346,23 @@ export default function ParametrizacionPage() {
 
       {/* Modal para Crear/Editar Prefijo */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-3xl rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl space-y-6 my-8">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Settings className="w-5 h-5 text-indigo-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-3xl rounded-2xl bg-white border border-slate-200 p-6 shadow-2xl space-y-6 my-8">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Settings className="w-5 h-5 text-indigo-600" />
                 {editingId ? "Editar Parametrización de Prefijo" : "Nuevo Prefijo de Importación"}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 {errorMsg}
               </div>
@@ -372,7 +372,7 @@ export default function ParametrizacionPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Prefijo */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Código Prefijo (3 letras)
                   </label>
                   <input
@@ -387,13 +387,13 @@ export default function ParametrizacionPage() {
                         prefijo: e.target.value.toUpperCase(),
                       })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono font-bold text-indigo-300 uppercase focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono font-bold text-indigo-700 uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
 
                 {/* Sector */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Sector / Categoría
                   </label>
                   <select
@@ -401,7 +401,7 @@ export default function ParametrizacionPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, categoria_sector: e.target.value })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
                     <option value="AUTOS">AUTOS</option>
                     <option value="MOTOS">MOTOS</option>
@@ -411,7 +411,7 @@ export default function ParametrizacionPage() {
 
                 {/* Proveedor */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Subcategoría / Proveedor
                   </label>
                   <input
@@ -424,13 +424,13 @@ export default function ParametrizacionPage() {
                         subcategoria_proveedor: e.target.value,
                       })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
 
                 {/* Tipo de Mercancía */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Tipo de Mercancía
                   </label>
                   <select
@@ -438,7 +438,7 @@ export default function ParametrizacionPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, tipo_mercancia: e.target.value })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
                     <option value="AMBIENTAL">AMBIENTAL (Muy Alta)</option>
                     <option value="AUTOPARTES">AUTOPARTES (Muy Alta)</option>
@@ -455,7 +455,7 @@ export default function ParametrizacionPage() {
 
                 {/* Ítems Promedio */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Ítems Promedio por Pedido
                   </label>
                   <input
@@ -470,13 +470,13 @@ export default function ParametrizacionPage() {
                         items_promedio: Number(e.target.value),
                       })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
 
                 {/* Aduana / Lugar Nacionalización */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Aduana / Nacionalización
                   </label>
                   <select
@@ -487,7 +487,7 @@ export default function ParametrizacionPage() {
                         lugar_nacionalizacion: e.target.value,
                       })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
                     <option value="CARTAGENA">CARTAGENA (5 pts)</option>
                     <option value="BUENAVENTURA">BUENAVENTURA (4 pts)</option>
@@ -498,7 +498,7 @@ export default function ParametrizacionPage() {
 
                 {/* Vía Transporte */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Vía de Transporte
                   </label>
                   <select
@@ -506,7 +506,7 @@ export default function ParametrizacionPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, via_transporte: e.target.value })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
                     <option value="AEREA">AEREA</option>
                     <option value="MARITIMA">MARITIMA</option>
@@ -517,7 +517,7 @@ export default function ParametrizacionPage() {
 
                 {/* País Procedencia */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     País de Procedencia
                   </label>
                   <input
@@ -530,13 +530,13 @@ export default function ParametrizacionPage() {
                         pais_procedencia: e.target.value,
                       })
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               {/* Banderas Legales VUCE / TLC */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
                 <label className="flex items-center gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -547,10 +547,10 @@ export default function ParametrizacionPage() {
                         requiere_registro_importacion: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 rounded text-indigo-600 bg-slate-900 border-slate-700"
+                    className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500"
                   />
-                  <span className="text-xs text-slate-200">
-                    <strong className="block text-indigo-300">
+                  <span className="text-xs text-slate-700">
+                    <strong className="block text-indigo-900 font-semibold">
                       Requiere VUCE / Registro de Importación
                     </strong>
                     Añade 5 pts en Factor 2 y 30 min fijos de trámite.
@@ -567,10 +567,10 @@ export default function ParametrizacionPage() {
                         requiere_criterio_origen: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 rounded text-indigo-600 bg-slate-900 border-slate-700"
+                    className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500"
                   />
-                  <span className="text-xs text-slate-200">
-                    <strong className="block text-cyan-300">
+                  <span className="text-xs text-slate-700">
+                    <strong className="block text-cyan-900 font-semibold">
                       Requiere Criterio de Origen / Certificado TLC
                     </strong>
                     Añade 5 pts en Factor 3 de complejidad.
@@ -580,12 +580,12 @@ export default function ParametrizacionPage() {
 
               {/* Tiempos Estándar SLA por Ítem */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Tiempos Estándar SLA (Minutos por Ítem / Línea)
                 </h3>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-slate-600 mb-1">
                       Grabación Factura (min/it)
                     </label>
                     <input
@@ -599,12 +599,12 @@ export default function ParametrizacionPage() {
                           tiempo_grabacion_min_per_item: Number(e.target.value),
                         })
                       }
-                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none"
+                      className="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-300 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-slate-600 mb-1">
                       Clasificación (min/it)
                     </label>
                     <input
@@ -618,12 +618,12 @@ export default function ParametrizacionPage() {
                           tiempo_clasificacion_min_per_item: Number(e.target.value),
                         })
                       }
-                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none"
+                      className="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-300 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] text-slate-600 mb-1">
                       Liquidación (min/it)
                     </label>
                     <input
@@ -637,40 +637,40 @@ export default function ParametrizacionPage() {
                           tiempo_liquidacion_min_per_item: Number(e.target.value),
                         })
                       }
-                      className="w-full h-9 px-3 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white focus:outline-none"
+                      className="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-300 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Preview Dinámico de Resultado de Algoritmos */}
-              <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-900/40 flex items-center justify-between gap-4">
+              <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-indigo-400 shrink-0" />
+                  <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
                   <div>
-                    <span className="text-xs font-semibold text-indigo-200 block">
+                    <span className="text-xs font-semibold text-indigo-950 block">
                       Previsualización Algorítmica en Tiempo Real
                     </span>
-                    <span className="text-[11px] text-slate-400">
-                      Score: <strong className="text-white">{previewDiff.score.toFixed(2)}/5.00</strong> ({previewDiff.nivel}) • SLA Estimado: <strong className="text-cyan-300">{previewSla.tiempoTotalMinutos} min</strong> ({previewSla.tiempoTotalHoras})
+                    <span className="text-[11px] text-slate-600">
+                      Score: <strong className="text-slate-900">{previewDiff.score.toFixed(2)}/5.00</strong> ({previewDiff.nivel}) • SLA Estimado: <strong className="text-indigo-700">{previewSla.tiempoTotalMinutos} min</strong> ({previewSla.tiempoTotalHoras})
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Acciones */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer"
                 >
                   {saving ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

@@ -182,44 +182,44 @@ export default function RepartoDashboardPage() {
   const getDificultadBadge = (nivel: string) => {
     switch (nivel) {
       case "Muy Alta":
-        return "bg-rose-500/20 text-rose-300 border-rose-500/40";
+        return "bg-rose-100 text-rose-800 border-rose-300";
       case "Alta":
-        return "bg-orange-500/20 text-orange-300 border-orange-500/40";
+        return "bg-orange-100 text-orange-800 border-orange-300";
       case "Media":
-        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        return "bg-amber-100 text-amber-800 border-amber-300";
       case "Baja":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+        return "bg-emerald-100 text-emerald-800 border-emerald-300";
       default:
-        return "bg-teal-500/20 text-teal-300 border-teal-500/40";
+        return "bg-teal-100 text-teal-800 border-teal-300";
     }
   };
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
       case "FINALIZADO":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+        return "bg-emerald-100 text-emerald-800 border-emerald-300";
       case "EN_PROCESO":
-        return "bg-blue-500/20 text-blue-300 border-blue-500/40";
+        return "bg-blue-100 text-blue-800 border-blue-300";
       case "SIN_ASIGNAR":
       default:
-        return "bg-slate-500/20 text-slate-300 border-slate-500/40";
+        return "bg-slate-100 text-slate-700 border-slate-300";
     }
   };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Encabezado con Botón de Reparto Masivo */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+            <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600">
               <Boxes className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                 Reparto Estratégico y Balanceo de Carga
               </h1>
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Monitoreo en tiempo real de capacidad vs. carga acumulada por
                 auxiliar operativo (Algoritmo Greedy).
               </p>
@@ -231,7 +231,7 @@ export default function RepartoDashboardPage() {
           <button
             onClick={fetchData}
             disabled={loading}
-            className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
             title="Actualizar datos"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -245,7 +245,7 @@ export default function RepartoDashboardPage() {
               !data?.pedidosSinAsignar ||
               data.pedidosSinAsignar.length === 0
             }
-            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {distributing ? (
               <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -263,21 +263,21 @@ export default function RepartoDashboardPage() {
         <div
           className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
             actionMessage.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
-              : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : "bg-rose-50 border-rose-200 text-rose-900"
           }`}
         >
-          <div className="flex items-center gap-2 text-sm font-medium">
+          <div className="flex items-center gap-2 text-sm font-semibold">
             {actionMessage.type === "success" ? (
-              <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
             ) : (
-              <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
             )}
             {actionMessage.text}
           </div>
           <button
             onClick={() => setActionMessage(null)}
-            className="text-xs text-slate-400 hover:text-white"
+            className="text-xs text-slate-500 hover:text-slate-900 font-bold"
           >
             Cerrar
           </button>
@@ -287,54 +287,54 @@ export default function RepartoDashboardPage() {
       {/* Tarjetas KPI Superiores */}
       {data?.stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Carga Total Activa
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-extrabold text-white">
+              <span className="text-3xl font-extrabold text-slate-900">
                 {data.stats.totalCargaMinutos}
               </span>
-              <span className="text-sm font-medium text-slate-400">min</span>
+              <span className="text-sm font-bold text-slate-500">min</span>
             </div>
-            <span className="text-xs text-slate-500 mt-1 block">
+            <span className="text-xs text-slate-500 mt-1 block font-medium">
               ~{(data.stats.totalCargaMinutos / 60).toFixed(1)} horas de esfuerzo
             </span>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Capacidad Total Diaria
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-extrabold text-indigo-300">
+              <span className="text-3xl font-extrabold text-indigo-700">
                 {data.stats.totalCapacidadMinutos}
               </span>
-              <span className="text-sm font-medium text-slate-400">min</span>
+              <span className="text-sm font-bold text-slate-500">min</span>
             </div>
-            <span className="text-xs text-slate-500 mt-1 block">
+            <span className="text-xs text-slate-500 mt-1 block font-medium">
               {data.stats.auxiliaresActivosCount} auxiliares activos (480m c/u)
             </span>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Ocupación Global del Equipo
             </span>
             <div className="flex items-baseline gap-2 mt-2">
               <span
                 className={`text-3xl font-extrabold ${
                   data.stats.porcentajeGlobal > 100
-                    ? "text-rose-400"
+                    ? "text-rose-600"
                     : data.stats.porcentajeGlobal > 80
-                    ? "text-amber-400"
-                    : "text-emerald-400"
+                    ? "text-amber-600"
+                    : "text-emerald-600"
                 }`}
               >
                 {data.stats.porcentajeGlobal}%
               </span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-slate-800 mt-2 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-slate-100 mt-2 overflow-hidden border border-slate-200">
               <div
                 className={`h-full rounded-full ${
                   data.stats.porcentajeGlobal > 100
@@ -348,23 +348,23 @@ export default function RepartoDashboardPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
               Pedidos Sin Asignar
             </span>
             <div className="flex items-baseline gap-2 mt-2">
               <span
                 className={`text-3xl font-extrabold ${
                   data.stats.pedidosPendientesCount > 0
-                    ? "text-cyan-400"
+                    ? "text-indigo-600"
                     : "text-slate-400"
                 }`}
               >
                 {data.stats.pedidosPendientesCount}
               </span>
-              <span className="text-sm font-medium text-slate-400">pedidos</span>
+              <span className="text-sm font-bold text-slate-500">pedidos</span>
             </div>
-            <span className="text-xs text-slate-500 mt-1 block">
+            <span className="text-xs text-slate-500 mt-1 block font-medium">
               Listos para el balanceo inteligente
             </span>
           </div>
@@ -372,35 +372,35 @@ export default function RepartoDashboardPage() {
       )}
 
       {/* Gráfico de Barras: Carga vs Capacidad Diaria por Auxiliar */}
-      <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+      <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-indigo-400" />
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-600" />
               Balance de Carga por Auxiliar Operativo
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 font-medium">
               Capacidad máxima laboral por jornada: 480 minutos (8 horas).
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex items-center gap-4 text-xs font-semibold">
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded-full bg-emerald-500" />
-              <span className="text-slate-400">&lt; 80% (Óptimo)</span>
+              <span className="text-slate-600">&lt; 80% (Óptimo)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded-full bg-amber-500" />
-              <span className="text-slate-400">80 - 100% (Alto)</span>
+              <span className="text-slate-600">80 - 100% (Alto)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded-full bg-rose-500" />
-              <span className="text-slate-400">&gt; 100% (Sobrecarga)</span>
+              <span className="text-slate-600">&gt; 100% (Sobrecarga)</span>
             </div>
           </div>
         </div>
 
         {/* Lista de Barras de Auxiliares */}
-        <div className="space-y-5">
+        <div className="space-y-4">
           {data?.auxiliares?.map((aux: any) => {
             const pct = aux.porcentajeOcupacion;
             const barColor =
@@ -413,19 +413,19 @@ export default function RepartoDashboardPage() {
             return (
               <div
                 key={aux.id}
-                className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2.5 hover:border-slate-700/80 transition-all"
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 hover:border-slate-300 transition-all"
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-white">
+                      <span className="font-bold text-sm text-slate-900">
                         {aux.nombre}
                       </span>
                       <span className="text-xs text-slate-500">
                         ({aux.email})
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500 font-medium">
                       {aux.pedidosPendientesCount}{" "}
                       {aux.pedidosPendientesCount === 1
                         ? "pedido en cola activa"
@@ -435,19 +435,19 @@ export default function RepartoDashboardPage() {
 
                   <div className="text-right flex items-center gap-3">
                     <div>
-                      <span className="text-base font-extrabold font-mono text-slate-100">
+                      <span className="text-base font-extrabold font-mono text-slate-900">
                         {aux.cargaMinutosActual}{" "}
-                        <span className="text-xs text-slate-400 font-sans font-normal">
+                        <span className="text-xs text-slate-500 font-sans font-normal">
                           / {aux.capacidad_diaria} min
                         </span>
                       </span>
                       <span
-                        className={`text-xs font-bold font-mono ml-2.5 px-2 py-0.5 rounded ${
+                        className={`text-xs font-bold font-mono ml-2.5 px-2 py-0.5 rounded border ${
                           pct > 100
-                            ? "bg-rose-500/20 text-rose-300"
+                            ? "bg-rose-100 text-rose-800 border-rose-200"
                             : pct >= 80
-                            ? "bg-amber-500/20 text-amber-300"
-                            : "bg-emerald-500/20 text-emerald-300"
+                            ? "bg-amber-100 text-amber-800 border-amber-200"
+                            : "bg-emerald-100 text-emerald-800 border-emerald-200"
                         }`}
                       >
                         {pct}%
@@ -457,14 +457,14 @@ export default function RepartoDashboardPage() {
                 </div>
 
                 {/* Barra Visual Interactiva */}
-                <div className="relative w-full h-3 rounded-full bg-slate-800/80 overflow-hidden">
+                <div className="relative w-full h-3 rounded-full bg-slate-200 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${barColor}`}
                     style={{ width: `${Math.min(100, pct)}%` }}
                   />
                   {/* Marcador del 100% de capacidad */}
                   <div
-                    className="absolute top-0 bottom-0 w-0.5 bg-slate-400/40 z-10"
+                    className="absolute top-0 bottom-0 w-0.5 bg-slate-400 z-10"
                     style={{ left: "100%" }}
                     title="Límite 480 min"
                   />
@@ -476,14 +476,14 @@ export default function RepartoDashboardPage() {
       </div>
 
       {/* Tabla de Gestión de Pedidos y Reasignación */}
-      <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Clock className="w-5 h-5 text-indigo-400" />
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-indigo-600" />
               Gestión Integral de Pedidos y Reasignación de Contingencia
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 font-medium">
               Reasigna pedidos en caso de ausencias, urgencias o cuellos de
               botella operativos.
             </p>
@@ -499,7 +499,7 @@ export default function RepartoDashboardPage() {
                 placeholder="Buscar código..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white"
               />
             </div>
 
@@ -507,7 +507,7 @@ export default function RepartoDashboardPage() {
             <select
               value={filterEstado}
               onChange={(e) => setFilterEstado(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white"
             >
               <option value="ALL">Todos los Estados</option>
               <option value="SIN_ASIGNAR">Sin Asignar</option>
@@ -519,7 +519,7 @@ export default function RepartoDashboardPage() {
             <select
               value={filterAuxiliar}
               onChange={(e) => setFilterAuxiliar(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white"
             >
               <option value="ALL">Todos los Auxiliares</option>
               <option value="UNASSIGNED">Sin Asignar</option>
@@ -533,9 +533,9 @@ export default function RepartoDashboardPage() {
         </div>
 
         {/* Tabla */}
-        <div className="overflow-x-auto rounded-xl border border-slate-800/80">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-950/80 uppercase text-[10px] tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700">
+            <thead className="bg-slate-50 uppercase text-[10px] tracking-wider text-slate-500 font-semibold border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Código / Prefijo</th>
                 <th className="py-3 px-4">Dificultad</th>
@@ -545,10 +545,10 @@ export default function RepartoDashboardPage() {
                 <th className="py-3 px-4 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-medium">
+            <tbody className="divide-y divide-slate-100 font-medium">
               {filteredPedidos.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-8 text-slate-500">
+                  <td colSpan={6} className="text-center py-8 text-slate-400">
                     No se encontraron pedidos con los filtros aplicados.
                   </td>
                 </tr>
@@ -556,12 +556,12 @@ export default function RepartoDashboardPage() {
                 filteredPedidos.map((pedido) => (
                   <tr
                     key={pedido.id}
-                    className="hover:bg-slate-800/30 transition-colors"
+                    className="hover:bg-slate-50/80 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-100">
+                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                       <div>
                         <span>{pedido.codigoCompleto}</span>
-                        <span className="block font-sans text-[11px] font-normal text-slate-400">
+                        <span className="block font-sans text-[11px] font-normal text-slate-500">
                           {pedido.prefijoRel?.categoria_sector} • {pedido.prefijoRel?.tipo_mercancia}
                         </span>
                       </div>
@@ -578,15 +578,15 @@ export default function RepartoDashboardPage() {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-1.5 text-cyan-300 font-mono">
-                        <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                      <div className="flex items-center gap-1.5 text-slate-800 font-mono font-semibold">
+                        <Clock className="w-3.5 h-3.5 text-indigo-600" />
                         {pedido.esfuerzoMinutosEstimado} min
                       </div>
                     </td>
 
                     <td className="py-3.5 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getEstadoBadge(
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getEstadoBadge(
                           pedido.estado
                         )}`}
                       >
@@ -600,7 +600,7 @@ export default function RepartoDashboardPage() {
                           <select
                             value={targetAuxiliarId}
                             onChange={(e) => setTargetAuxiliarId(e.target.value)}
-                            className="h-8 px-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                            className="h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
                           >
                             <option value="">Seleccionar...</option>
                             {auxiliaresList.map((a) => (
@@ -611,13 +611,13 @@ export default function RepartoDashboardPage() {
                           </select>
                           <button
                             onClick={() => handleManualReassign(pedido.id)}
-                            className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold"
+                            className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-xs"
                           >
                             Guardar
                           </button>
                           <button
                             onClick={() => setReassigningId(null)}
-                            className="text-[11px] text-slate-400 hover:text-white"
+                            className="text-[11px] text-slate-500 hover:text-slate-800 font-medium"
                           >
                             Cancelar
                           </button>
@@ -625,11 +625,11 @@ export default function RepartoDashboardPage() {
                       ) : (
                         <div className="flex items-center gap-2">
                           {pedido.auxiliar ? (
-                            <span className="text-slate-200 font-medium">
+                            <span className="text-slate-900 font-bold">
                               {pedido.auxiliar.nombre}
                             </span>
                           ) : (
-                            <span className="text-amber-400/90 text-[11px] italic">
+                            <span className="text-amber-600 font-bold text-[11px] italic">
                               Sin Asignar
                             </span>
                           )}
@@ -641,7 +641,7 @@ export default function RepartoDashboardPage() {
                       {pedido.estado === "SIN_ASIGNAR" ? (
                         <button
                           onClick={() => handleAssignSingle(pedido.id)}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors shadow-xs"
                         >
                           Asignar (Greedy)
                         </button>
@@ -651,7 +651,7 @@ export default function RepartoDashboardPage() {
                             setReassigningId(pedido.id);
                             setTargetAuxiliarId(pedido.auxiliarId || "");
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium transition-colors shadow-xs"
                         >
                           Reasignar
                         </button>

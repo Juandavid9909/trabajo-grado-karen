@@ -72,32 +72,32 @@ export default async function HomePage() {
   const getNivelBadge = (nivel: string) => {
     switch (nivel) {
       case "Muy Alta":
-        return "bg-rose-500/20 text-rose-300 border-rose-500/40";
+        return "bg-rose-50 text-rose-700 border-rose-200";
       case "Alta":
-        return "bg-orange-500/20 text-orange-300 border-orange-500/40";
+        return "bg-orange-50 text-orange-700 border-orange-200";
       case "Media":
-        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        return "bg-amber-50 text-amber-700 border-amber-200";
       case "Baja":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       default:
-        return "bg-teal-500/20 text-teal-300 border-teal-500/40";
+        return "bg-teal-50 text-teal-700 border-teal-200";
     }
   };
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
       {/* Banner Principal / Hero */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950/60 via-slate-900 to-slate-950 border border-slate-800 p-8 sm:p-10 shadow-2xl">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-600 border border-indigo-500/30 p-8 sm:p-10 shadow-xl text-white">
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-indigo-100 text-xs font-semibold backdrop-blur-sm">
             <Cpu className="w-3.5 h-3.5" />
             Sistema Estratégico de Asignación Logística
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
             Caracterización, Dificultad y Reparto Inteligente
           </h1>
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+          <p className="text-sm sm:text-base text-indigo-100 leading-relaxed">
             Optimiza la gestión aduanera de repuestos mediante puntuación
             algorítmica multivariable (5 factores), estimación estricta de SLA y
             balanceo automático de carga (Greedy Load Balancing) para el equipo
@@ -106,16 +106,16 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href="/pedidos/nuevo"
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2"
+              className="px-5 py-3 rounded-xl bg-white text-indigo-900 hover:bg-indigo-50 font-bold text-sm shadow-md transition-all flex items-center gap-2"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-4 h-4 text-indigo-600" />
               Nuevo Pedido y Caracterización
             </Link>
             <Link
               href="/dashboard/reparto"
-              className="px-5 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-medium text-sm transition-all flex items-center gap-2"
+              className="px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-medium text-sm transition-all flex items-center gap-2"
             >
-              <Boxes className="w-4 h-4 text-indigo-400" />
+              <Boxes className="w-4 h-4 text-indigo-200" />
               Ver Tablero de Reparto
             </Link>
           </div>
@@ -124,82 +124,82 @@ export default async function HomePage() {
 
       {/* Tarjetas Métricas KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl hover:border-slate-700/80 transition-all">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Total Pedidos
             </span>
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100">
               <Layers className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-3xl font-extrabold text-white">
+            <span className="text-3xl font-extrabold text-slate-900">
               {stats.totalPedidos}
             </span>
-            <span className="text-xs text-slate-400 font-medium">registrados</span>
+            <span className="text-xs text-slate-500 font-medium">registrados</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-slate-500 mt-2 font-medium">
             {stats.pedidosSinAsignar} pendientes de asignación
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl hover:border-slate-700/80 transition-all">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Carga Activa Total
             </span>
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+            <div className="p-2 rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-3xl font-extrabold text-cyan-300">
+            <span className="text-3xl font-extrabold text-blue-700">
               {stats.totalMinutosActivos}
             </span>
-            <span className="text-xs text-slate-400 font-medium">minutos</span>
+            <span className="text-xs text-slate-500 font-medium">minutos</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-slate-500 mt-2 font-medium">
             ~{(stats.totalMinutosActivos / 60).toFixed(1)} horas de trabajo pendiente
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl hover:border-slate-700/80 transition-all">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Equipo Operativo
             </span>
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-3xl font-extrabold text-emerald-400">
+            <span className="text-3xl font-extrabold text-emerald-700">
               {stats.auxiliaresActivos}
             </span>
-            <span className="text-xs text-slate-400 font-medium">auxiliares</span>
+            <span className="text-xs text-slate-500 font-medium">auxiliares</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-slate-500 mt-2 font-medium">
             Capacidad: {stats.auxiliaresActivos * 480} min diarios
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl hover:border-slate-700/80 transition-all">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Pedidos Finalizados
             </span>
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
+            <div className="p-2 rounded-lg bg-purple-50 text-purple-600 border border-purple-100">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-3xl font-extrabold text-purple-300">
+            <span className="text-3xl font-extrabold text-purple-700">
               {stats.pedidosFinalizados}
             </span>
-            <span className="text-xs text-slate-400 font-medium">pedidos</span>
+            <span className="text-xs text-slate-500 font-medium">pedidos</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-slate-500 mt-2 font-medium">
             3 etapas consecutivas completadas
           </p>
         </div>
@@ -207,42 +207,42 @@ export default async function HomePage() {
 
       {/* Los Tres Pilares de la Solución */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-indigo-200 transition-all space-y-3">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold">
             1
           </div>
-          <h3 className="font-bold text-base text-white">
+          <h3 className="font-bold text-base text-slate-900">
             Algoritmo de Dificultad (5 Factores)
           </h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Ponderación del 40% en volumen de ítems, 20% en VUCE/Licencias, 10%
             en TLC, 10% en aduana y 20% en tipo de mercancía con clasificación de
             Muy Baja a Muy Alta.
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-blue-200 transition-all space-y-3">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center font-bold">
             2
           </div>
-          <h3 className="font-bold text-base text-white">
+          <h3 className="font-bold text-base text-slate-900">
             Estimación de SLA en Minutos
           </h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Suma precisa de tiempos estándar por ítem para Grabación (1.5m),
             Clasificación (3.0m) y Liquidación (1.0m), más 30 minutos fijos por
             trámites VUCE.
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+        <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-emerald-200 transition-all space-y-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold">
             3
           </div>
-          <h3 className="font-bold text-base text-white">
+          <h3 className="font-bold text-base text-slate-900">
             Reparto Greedy Load Balancing
           </h3>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             Asignación indivisible de cada pedido al auxiliar con menor carga
             acumulada en cola activa, garantizando equidad y control del límite
             diario de 480 min.
@@ -251,27 +251,27 @@ export default async function HomePage() {
       </div>
 
       {/* Pedidos Recientes */}
-      <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               Pedidos Recientes en Sistema
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               Últimos pedidos registrados y su estado actual en la cadena operativa.
             </p>
           </div>
           <Link
             href="/dashboard/reparto"
-            className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
           >
             Ver todos los pedidos <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-800/80">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-950/80 uppercase text-[10px] tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700">
+            <thead className="bg-slate-50 uppercase text-[10px] tracking-wider text-slate-500 font-semibold border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Código</th>
                 <th className="py-3 px-4">Sector / Mercancía</th>
@@ -281,20 +281,20 @@ export default async function HomePage() {
                 <th className="py-3 px-4">Estado</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-medium">
+            <tbody className="divide-y divide-slate-100 font-medium">
               {recentPedidos.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center py-6 text-slate-500">
+                  <td colSpan={6} className="text-center py-6 text-slate-400">
                     Aún no hay pedidos registrados.
                   </td>
                 </tr>
               ) : (
                 recentPedidos.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-800/30">
-                    <td className="py-3 px-4 font-mono font-bold text-white">
+                  <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-900">
                       {p.codigoCompleto}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 text-slate-600">
                       {p.prefijoRel?.categoria_sector} • {p.prefijoRel?.tipo_mercancia}
                     </td>
                     <td className="py-3 px-4">
@@ -306,12 +306,12 @@ export default async function HomePage() {
                         {p.nivelDificultad} ({p.scoreDificultad.toFixed(2)})
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-cyan-300">
+                    <td className="py-3 px-4 font-mono font-semibold text-slate-800">
                       {p.esfuerzoMinutosEstimado} min
                     </td>
-                    <td className="py-3 px-4 text-slate-200">
+                    <td className="py-3 px-4 text-slate-700">
                       {p.auxiliar?.nombre || (
-                        <span className="text-amber-400/80 text-[11px] italic">
+                        <span className="text-amber-600 text-[11px] font-semibold italic">
                           Sin asignar
                         </span>
                       )}
@@ -320,10 +320,10 @@ export default async function HomePage() {
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                           p.estado === "FINALIZADO"
-                            ? "bg-emerald-500/20 text-emerald-300"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : p.estado === "EN_PROCESO"
-                            ? "bg-blue-500/20 text-blue-300"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-blue-50 text-blue-700 border border-blue-200"
+                            : "bg-slate-100 text-slate-600 border border-slate-200"
                         }`}
                       >
                         {p.estado.replace("_", " ")}

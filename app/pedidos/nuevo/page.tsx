@@ -104,32 +104,32 @@ export default function NuevoPedidoPage() {
   const getNivelBadgeClass = (nivel?: string) => {
     switch (nivel) {
       case "Muy Alta":
-        return "bg-rose-500/20 text-rose-300 border-rose-500/40";
+        return "bg-rose-100 text-rose-800 border-rose-300";
       case "Alta":
-        return "bg-orange-500/20 text-orange-300 border-orange-500/40";
+        return "bg-orange-100 text-orange-800 border-orange-300";
       case "Media":
-        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
+        return "bg-amber-100 text-amber-800 border-amber-300";
       case "Baja":
-        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+        return "bg-emerald-100 text-emerald-800 border-emerald-300";
       case "Muy Baja":
       default:
-        return "bg-teal-500/20 text-teal-300 border-teal-500/40";
+        return "bg-teal-100 text-teal-800 border-teal-300";
     }
   };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Encabezado */}
-      <div className="border-b border-slate-800/80 pb-6">
+      <div className="border-b border-slate-200 pb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+          <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600">
             <Zap className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Ingreso y Caracterización de Pedido
             </h1>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               Ingresa el prefijo y consecutivo para evaluar la dificultad y
               repartir la carga de trabajo en tiempo real.
             </p>
@@ -139,23 +139,23 @@ export default function NuevoPedidoPage() {
 
       {/* Alerta de Éxito */}
       {successData && (
-        <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-emerald-950/30">
+        <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
             <div>
-              <p className="font-semibold text-emerald-100">
+              <p className="font-semibold text-emerald-950">
                 ¡Pedido registrado exitosamente!
               </p>
-              <p className="text-sm text-emerald-300/90">
+              <p className="text-sm text-emerald-800">
                 Código Completo:{" "}
-                <span className="font-mono font-bold">
+                <span className="font-mono font-bold text-emerald-950">
                   {successData.pedido?.codigoCompleto}
                 </span>
                 {successData.assignedTo && (
                   <>
                     {" "}
                     • Asignado a:{" "}
-                    <span className="font-bold underline decoration-emerald-400/50">
+                    <span className="font-bold underline decoration-emerald-500">
                       {successData.assignedTo.nombre}
                     </span>{" "}
                     (Nueva carga: {successData.assignedTo.cargaMinutosActual} min)
@@ -167,13 +167,13 @@ export default function NuevoPedidoPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => router.push("/dashboard/reparto")}
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/40 text-emerald-200 text-xs font-medium transition-colors border border-emerald-500/30 flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
             >
               Ver en Reparto <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => router.push("/mi-cola")}
-              className="px-3.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition-colors border border-slate-700"
+              className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors border border-slate-300"
             >
               Ir a Cola Operativa
             </button>
@@ -183,8 +183,8 @@ export default function NuevoPedidoPage() {
 
       {/* Alerta de Error */}
       {errorMsg && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
           <p className="text-sm font-medium">{errorMsg}</p>
         </div>
       )}
@@ -192,42 +192,42 @@ export default function NuevoPedidoPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Columna Izquierda: Formulario de Registro */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-6">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-              <Layers className="w-5 h-5 text-indigo-400" />
+          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <Layers className="w-5 h-5 text-indigo-600" />
               Datos del Pedido
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Selector de Prefijo */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Prefijo de Importación
                 </label>
                 {loadingPrefijos ? (
-                  <div className="h-11 rounded-xl bg-slate-800/60 animate-pulse" />
+                  <div className="h-11 rounded-xl bg-slate-100 animate-pulse" />
                 ) : (
                   <select
                     value={selectedPrefijoId}
                     onChange={(e) => setSelectedPrefijoId(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors"
                   >
                     {prefijos.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-slate-900">
+                      <option key={p.id} value={p.id} className="text-slate-900">
                         {p.prefijo} — {p.categoria_sector} / {p.tipo_mercancia} ({p.items_promedio} ítems)
                       </option>
                     ))}
                   </select>
                 )}
                 {currentPrefijo && (
-                  <p className="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-slate-500" />
+                  <p className="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-slate-400" />
                     Proveedor:{" "}
-                    <span className="text-slate-300 font-medium">
+                    <span className="text-slate-800 font-medium">
                       {currentPrefijo.subcategoria_proveedor || "Estándar"}
                     </span>{" "}
                     • Procedencia:{" "}
-                    <span className="text-slate-300 font-medium">
+                    <span className="text-slate-800 font-medium">
                       {currentPrefijo.pais_procedencia}
                     </span>
                   </p>
@@ -236,11 +236,11 @@ export default function NuevoPedidoPage() {
 
               {/* Consecutivo */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Consecutivo del Pedido
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 font-mono text-sm font-bold text-indigo-300 tracking-wider">
+                  <span className="px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 font-mono text-sm font-bold text-indigo-700 tracking-wider">
                     {currentPrefijo ? currentPrefijo.prefijo : "PRE"} -
                   </span>
                   <input
@@ -250,7 +250,7 @@ export default function NuevoPedidoPage() {
                     placeholder="Ej. 00124"
                     value={consecutivo}
                     onChange={(e) => setConsecutivo(e.target.value.toUpperCase())}
-                    className="flex-1 h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 font-mono font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-colors"
+                    className="flex-1 h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1.5">
@@ -259,16 +259,16 @@ export default function NuevoPedidoPage() {
               </div>
 
               {/* Checkbox de Reparto Automático */}
-              <div className="p-4 rounded-xl bg-indigo-950/20 border border-indigo-900/30 flex items-start gap-3">
+              <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-start gap-3">
                 <input
                   type="checkbox"
                   id="autoAssign"
                   checked={autoAssign}
                   onChange={(e) => setAutoAssign(e.target.checked)}
-                  className="w-4 h-4 mt-1 rounded border-slate-700 text-indigo-600 focus:ring-indigo-500 bg-slate-900"
+                  className="w-4 h-4 mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
-                <label htmlFor="autoAssign" className="text-xs text-slate-300 cursor-pointer">
-                  <span className="font-semibold text-indigo-300 block mb-0.5">
+                <label htmlFor="autoAssign" className="text-xs text-slate-700 cursor-pointer">
+                  <span className="font-bold text-indigo-900 block mb-0.5">
                     Reparto Inteligente Inmediato (Greedy)
                   </span>
                   Asignar automáticamente al auxiliar operativo con menor carga
@@ -280,7 +280,7 @@ export default function NuevoPedidoPage() {
               <button
                 type="submit"
                 disabled={submitting || loadingPrefijos}
-                className="w-full h-12 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {submitting ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -296,27 +296,27 @@ export default function NuevoPedidoPage() {
 
           {/* Tarjeta de Atributos Logísticos */}
           {currentPrefijo && (
-            <div className="p-5 rounded-2xl bg-slate-900/50 border border-slate-800/60 text-xs space-y-3">
-              <h3 className="font-semibold text-slate-300 flex items-center gap-2">
-                <Ship className="w-4 h-4 text-cyan-400" />
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs space-y-3">
+              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                <Ship className="w-4 h-4 text-indigo-600" />
                 Perfil Logístico del Prefijo
               </h3>
-              <div className="grid grid-cols-2 gap-3 text-slate-400">
-                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] text-slate-500 block uppercase">Sector</span>
-                  <span className="text-slate-200 font-medium">{currentPrefijo.categoria_sector}</span>
+              <div className="grid grid-cols-2 gap-3 text-slate-600">
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Sector</span>
+                  <span className="text-slate-900 font-bold">{currentPrefijo.categoria_sector}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] text-slate-500 block uppercase">Vía</span>
-                  <span className="text-slate-200 font-medium">{currentPrefijo.via_transporte}</span>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Vía</span>
+                  <span className="text-slate-900 font-bold">{currentPrefijo.via_transporte}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] text-slate-500 block uppercase">Aduana</span>
-                  <span className="text-slate-200 font-medium">{currentPrefijo.lugar_nacionalizacion}</span>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Aduana</span>
+                  <span className="text-slate-900 font-bold">{currentPrefijo.lugar_nacionalizacion}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-                  <span className="text-[10px] text-slate-500 block uppercase">Ítems Promedio</span>
-                  <span className="text-slate-200 font-medium">{currentPrefijo.items_promedio} líneas</span>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Ítems Promedio</span>
+                  <span className="text-slate-900 font-bold">{currentPrefijo.items_promedio} líneas</span>
                 </div>
               </div>
             </div>
@@ -328,17 +328,17 @@ export default function NuevoPedidoPage() {
           {difficulty && sla ? (
             <div className="space-y-6">
               {/* Tarjeta Resumen Principal */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-slate-950 border border-slate-800/90 shadow-2xl relative overflow-hidden">
+              <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs relative overflow-hidden">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       Evaluación de Dificultad Algorítmica
                     </span>
                     <div className="flex items-baseline gap-3 mt-1">
-                      <span className="text-4xl font-extrabold text-white tracking-tight">
+                      <span className="text-4xl font-extrabold text-slate-900 tracking-tight">
                         {difficulty.score.toFixed(2)}
                       </span>
-                      <span className="text-sm font-semibold text-slate-400">
+                      <span className="text-sm font-semibold text-slate-500">
                         / 5.00
                       </span>
                       <span
@@ -352,15 +352,15 @@ export default function NuevoPedidoPage() {
                   </div>
 
                   {/* SLA Estimado */}
-                  <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-right sm:text-right w-full sm:w-auto">
-                    <span className="text-[11px] font-semibold text-slate-400 flex items-center justify-end gap-1">
-                      <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                  <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-right sm:text-right w-full sm:w-auto">
+                    <span className="text-[11px] font-bold text-slate-600 flex items-center justify-end gap-1">
+                      <Clock className="w-3.5 h-3.5 text-indigo-600" />
                       Esfuerzo Estimado (SLA)
                     </span>
-                    <p className="text-2xl font-black text-cyan-300 mt-0.5">
+                    <p className="text-2xl font-black text-indigo-900 mt-0.5">
                       {sla.tiempoTotalHoras}
                     </p>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-slate-500 font-medium">
                       ({sla.tiempoTotalMinutos} minutos laborales)
                     </span>
                   </div>
@@ -368,16 +368,16 @@ export default function NuevoPedidoPage() {
 
                 {/* Barra de Progreso del Score */}
                 <div className="mt-5 space-y-1.5">
-                  <div className="w-full h-2.5 rounded-full bg-slate-800/90 overflow-hidden p-0.5">
+                  <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden p-0.5 border border-slate-200">
                     <div
                       className={`h-full rounded-full transition-all duration-700 ${
                         difficulty.score >= 4.5
-                          ? "bg-rose-500 shadow-sm shadow-rose-500/50"
+                          ? "bg-rose-500 shadow-xs"
                           : difficulty.score >= 3.5
-                          ? "bg-orange-500 shadow-sm shadow-orange-500/50"
+                          ? "bg-orange-500 shadow-xs"
                           : difficulty.score >= 2.5
-                          ? "bg-amber-500 shadow-sm shadow-amber-500/50"
-                          : "bg-emerald-500 shadow-sm shadow-emerald-500/50"
+                          ? "bg-amber-500 shadow-xs"
+                          : "bg-emerald-500 shadow-xs"
                       }`}
                       style={{
                         width: `${Math.min(100, (difficulty.score / 5.0) * 100)}%`,
@@ -395,9 +395,9 @@ export default function NuevoPedidoPage() {
               </div>
 
               {/* Desglose de los 5 Factores Evaluados */}
-              <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-orange-400" />
+              <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-orange-500" />
                   Desglose de los 5 Factores Evaluados
                 </h3>
 
@@ -409,37 +409,37 @@ export default function NuevoPedidoPage() {
                     return (
                       <div
                         key={key}
-                        className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2 hover:border-slate-700/80 transition-colors"
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 hover:border-slate-300 transition-colors"
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-200">
+                            <span className="text-xs font-bold text-slate-900">
                               {item.nombre}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-mono">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono font-semibold">
                               Peso: {item.pesoPorcentaje}%
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="text-xs font-mono font-bold text-slate-100">
+                            <span className="text-xs font-mono font-bold text-slate-900">
                               +{item.puntosPonderados.toFixed(2)} pts
                             </span>
-                            <span className="text-[10px] text-slate-500 ml-1">
+                            <span className="text-[10px] text-slate-500 ml-1 font-medium">
                               ({item.puntosAsignados} / 5 pts)
                             </span>
                           </div>
                         </div>
 
-                        <div className="w-full h-1.5 rounded-full bg-slate-800/60 overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
                           <div
-                            className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                            className="h-full bg-indigo-600 rounded-full transition-all duration-500"
                             style={{ width: `${factorPct}%` }}
                           />
                         </div>
 
-                        <p className="text-[11px] text-slate-400 flex items-center justify-between">
+                        <p className="text-[11px] text-slate-600 flex items-center justify-between">
                           <span>{item.detalle}</span>
-                          <span className="font-mono text-[10px] text-slate-500">
+                          <span className="font-mono text-[10px] text-slate-500 font-medium">
                             Val: {String(item.valorOriginal)}
                           </span>
                         </p>
@@ -450,59 +450,59 @@ export default function NuevoPedidoPage() {
               </div>
 
               {/* Breakdown de Tiempos SLA */}
-              <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-xl shadow-xl space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-cyan-400" />
+              <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                  <FileCheck2 className="w-4 h-4 text-indigo-600" />
                   Desglose Operativo de Tiempos SLA
                 </h3>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-center">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase">
+                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
+                    <span className="text-[10px] text-slate-600 font-semibold uppercase">
                       Grabación Factura
                     </span>
-                    <p className="text-base font-bold text-indigo-300 mt-1">
+                    <p className="text-base font-extrabold text-indigo-900 mt-1">
                       {sla.tiempoGrabacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500">1.5m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">1.5m / ítem</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-center">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase">
+                  <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-center">
+                    <span className="text-[10px] text-slate-600 font-semibold uppercase">
                       Clasificación
                     </span>
-                    <p className="text-base font-bold text-blue-300 mt-1">
+                    <p className="text-base font-extrabold text-blue-900 mt-1">
                       {sla.tiempoClasificacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500">3.0m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">3.0m / ítem</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-center">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase">
+                  <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-100 text-center">
+                    <span className="text-[10px] text-slate-600 font-semibold uppercase">
                       Liquidación
                     </span>
-                    <p className="text-base font-bold text-cyan-300 mt-1">
+                    <p className="text-base font-extrabold text-teal-900 mt-1">
                       {sla.tiempoLiquidacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500">1.0m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">1.0m / ítem</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-center">
-                    <span className="text-[10px] text-slate-400 font-medium uppercase">
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
+                    <span className="text-[10px] text-slate-600 font-semibold uppercase">
                       Trámites VUCE/TLC
                     </span>
-                    <p className="text-base font-bold text-amber-300 mt-1">
+                    <p className="text-base font-extrabold text-amber-900 mt-1">
                       {sla.tiempoTramitesMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500">Tiempo fijo</span>
+                    <span className="text-[9px] text-slate-500 font-medium">Tiempo fijo</span>
                   </div>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="h-full min-h-[300px] flex flex-col items-center justify-center p-8 rounded-2xl bg-slate-900/30 border border-dashed border-slate-800 text-center">
-              <Layers className="w-12 h-12 text-slate-700 mb-3" />
-              <p className="text-slate-400 font-medium">
+            <div className="h-full min-h-[300px] flex flex-col items-center justify-center p-8 rounded-2xl bg-white border border-dashed border-slate-300 text-center">
+              <Layers className="w-12 h-12 text-slate-400 mb-3" />
+              <p className="text-slate-600 font-semibold">
                 Selecciona un prefijo para calcular la dificultad y el SLA
               </p>
             </div>
