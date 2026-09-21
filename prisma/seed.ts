@@ -39,7 +39,7 @@ async function main() {
     { nombre: 'CADENAS', puntos: 1, detalle: 'Muy Baja complejidad' }
   ];
   
-  const tiposMap = {};
+  const tiposMap: Record<string, string> = {};
   for (const t of tipos) {
     const created = await prisma.tipoMercancia.create({ data: t });
     tiposMap[created.nombre] = created.id;
