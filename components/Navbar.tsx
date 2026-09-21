@@ -38,7 +38,7 @@ export default function Navbar() {
     },
     {
       label: "Parametrización",
-      href: "/admin/prefijos",
+      href: "/admin/parametrizacion",
       icon: Settings,
     },
   ];

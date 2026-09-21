@@ -2,7 +2,6 @@ import {
   DifficultyResult,
   NivelDificultad,
   LugarNacionalizacion,
-  TipoMercancia,
 } from "../types";
 
 export interface CaracterizacionInput {
@@ -10,13 +9,17 @@ export interface CaracterizacionInput {
   requiere_registro_importacion: boolean;
   requiere_criterio_origen: boolean;
   lugar_nacionalizacion: LugarNacionalizacion | string;
-  tipo_mercancia: TipoMercancia | string;
+  tipo_mercancia: {
+    nombre: string;
+    puntos: number;
+    detalle?: string | null;
+  };
 }
 
 export function calculateDifficultyScore(
   prefijoData: CaracterizacionInput
 ): DifficultyResult {
-  // Factor 1: Volumen de Ítems Promedio (Peso: 40%)
+  // Factor 1: Volumen de ítems Promedio (Peso: 40%)
   const items = Number(prefijoData.items_promedio) || 0;
   let f1Points = 1;
   let f1Detalle = "< 10 ítems (Bajo volumen)";
@@ -64,51 +67,11 @@ export function calculateDifficultyScore(
   }
   const f4Weighted = f4Points * 0.10;
 
-  // Factor 5: Tipo de Mercancía (Peso: 20%)
-  let f5Points = 1;
-  let f5Detalle = "Consumibles / Baja complejidad técnica";
-  const tipo = String(prefijoData.tipo_mercancia).toUpperCase();
-
-  switch (tipo) {
-    case TipoMercancia.AMBIENTAL:
-    case TipoMercancia.AUTOPARTES:
-    case TipoMercancia.TUBERIA:
-    case "AMBIENTAL":
-    case "AUTOPARTES":
-    case "TUBERIA":
-      f5Points = 5;
-      f5Detalle = "Muy Alta complejidad (Normativa ambiental, autopartes o tubería)";
-      break;
-    case TipoMercancia.MANTENIMIENTOS:
-    case TipoMercancia.REPUESTOS_VARIOS:
-    case "MANTENIMIENTOS":
-    case "REPUESTOS_VARIOS":
-      f5Points = 4;
-      f5Detalle = "Alta complejidad técnica y diversidad de partidas";
-      break;
-    case TipoMercancia.REPUESTOS_AUTOS:
-    case "REPUESTOS_AUTOS":
-      f5Points = 3;
-      f5Detalle = "Complejidad Media (Clasificación automotriz estándar)";
-      break;
-    case TipoMercancia.REPUESTOS_MOTOS:
-    case "REPUESTOS_MOTOS":
-      f5Points = 2;
-      f5Detalle = "Complejidad Baja (Motopartes recurrentes)";
-      break;
-    case TipoMercancia.ACEITES:
-    case TipoMercancia.BUJIAS:
-    case TipoMercancia.BATERIAS:
-    case TipoMercancia.CADENAS:
-    case "ACEITES":
-    case "BUJIAS":
-    case "BATERIAS":
-    case "CADENAS":
-    default:
-      f5Points = 1;
-      f5Detalle = "Muy Baja complejidad (Líneas homogéneas y conocidas)";
-      break;
-  }
+  // Factor 5: Tipo de Mercancía Dinámico (Peso: 20%)
+  const f5Points = prefijoData.tipo_mercancia.puntos;
+  const f5Detalle = prefijoData.tipo_mercancia.detalle || "Clasificación basada en parámetros dinámicos";
+  const tipo = prefijoData.tipo_mercancia.nombre;
+  
   const f5Weighted = f5Points * 0.20;
 
   // Cálculo total
@@ -132,7 +95,7 @@ export function calculateDifficultyScore(
     nivel,
     factors: {
       f1_volumen: {
-        nombre: "Volumen de Ítems Promedio",
+        nombre: "Volumen de ítems Promedio",
         pesoPorcentaje: 40,
         valorOriginal: items,
         puntosAsignados: f1Points,

@@ -295,7 +295,7 @@ export default async function HomePage() {
                       {p.codigoCompleto}
                     </td>
                     <td className="py-3 px-4 text-slate-600">
-                      {p.prefijoRel?.categoria_sector} • {p.prefijoRel?.tipo_mercancia}
+                      {p.prefijoRel?.categoria_sector} • {p.prefijoRel?.tipoMercancia?.nombre}
                     </td>
                     <td className="py-3 px-4">
                       <span

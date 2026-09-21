@@ -15,7 +15,7 @@ export async function PUT(
         prefijo: body.prefijo ? String(body.prefijo).toUpperCase().trim() : undefined,
         categoria_sector: body.categoria_sector,
         subcategoria_proveedor: body.subcategoria_proveedor,
-        tipo_mercancia: body.tipo_mercancia,
+        tipoMercanciaId: body.tipoMercanciaId,
         items_promedio: body.items_promedio ? Number(body.items_promedio) : undefined,
         via_transporte: body.via_transporte,
         lugar_nacionalizacion: body.lugar_nacionalizacion,

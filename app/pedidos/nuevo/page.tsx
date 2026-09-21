@@ -60,8 +60,12 @@ export default function NuevoPedidoPage() {
   let sla: SlaResult | null = null;
 
   if (currentPrefijo) {
-    difficulty = calculateDifficultyScore(currentPrefijo);
-    sla = calculateEstimatedTimeMinutes(currentPrefijo);
+    const prefijoForCalc = {
+      ...currentPrefijo,
+      tipo_mercancia: currentPrefijo.tipoMercancia
+    };
+    difficulty = calculateDifficultyScore(prefijoForCalc as any);
+    sla = calculateEstimatedTimeMinutes(currentPrefijo as any);
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -214,7 +218,7 @@ export default function NuevoPedidoPage() {
                   >
                     {prefijos.map((p) => (
                       <option key={p.id} value={p.id} className="text-slate-900">
-                        {p.prefijo} — {p.categoria_sector} / {p.tipo_mercancia} ({p.items_promedio} ítems)
+                        {p.prefijo} — {p.categoria_sector} / {p.tipoMercancia?.nombre} ({p.items_promedio} ítems)
                       </option>
                     ))}
                   </select>

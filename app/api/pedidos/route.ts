@@ -51,6 +51,7 @@ export async function POST(request: Request) {
 
     const prefijo = await prisma.caracterizacionPrefijo.findUnique({
       where: { id: prefijoId },
+      include: { tipoMercancia: true },
     });
 
     if (!prefijo) {
@@ -76,7 +77,10 @@ export async function POST(request: Request) {
     }
 
     // Calcular dificultad y SLA
-    const diff = calculateDifficultyScore(prefijo);
+    const diff = calculateDifficultyScore({
+      ...prefijo,
+      tipo_mercancia: prefijo.tipoMercancia
+    } as any);
     const sla = calculateEstimatedTimeMinutes(prefijo);
 
     // Crear el pedido

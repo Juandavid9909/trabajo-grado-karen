@@ -6,6 +6,7 @@ export async function GET() {
     const prefijos = await prisma.caracterizacionPrefijo.findMany({
       orderBy: { prefijo: "asc" },
       include: {
+        tipoMercancia: true,
         _count: {
           select: { pedidos: true },
         },
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
       prefijo,
       categoria_sector,
       subcategoria_proveedor,
-      tipo_mercancia,
+      tipoMercanciaId,
       items_promedio,
       via_transporte,
       lugar_nacionalizacion,
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       tiempo_fijo_tramites_min,
     } = body;
 
-    if (!prefijo || !categoria_sector || !tipo_mercancia || !items_promedio) {
+    if (!prefijo || !categoria_sector || !tipoMercanciaId || !items_promedio) {
       return NextResponse.json(
         { error: "Campos obligatorios incompletos" },
         { status: 400 }
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
         prefijo: String(prefijo).toUpperCase().trim(),
         categoria_sector,
         subcategoria_proveedor: subcategoria_proveedor || null,
-        tipo_mercancia,
+        tipoMercanciaId,
         items_promedio: Number(items_promedio),
         via_transporte: via_transporte || "AEREA",
         lugar_nacionalizacion: lugar_nacionalizacion || "BOGOTA",

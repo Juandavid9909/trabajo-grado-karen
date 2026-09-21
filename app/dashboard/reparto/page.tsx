@@ -562,7 +562,7 @@ export default function RepartoDashboardPage() {
                       <div>
                         <span>{pedido.codigoCompleto}</span>
                         <span className="block font-sans text-[11px] font-normal text-slate-500">
-                          {pedido.prefijoRel?.categoria_sector} • {pedido.prefijoRel?.tipo_mercancia}
+                          {pedido.prefijoRel?.categoria_sector} • {pedido.prefijoRel?.tipoMercancia?.nombre}
                         </span>
                       </div>
                     </td>

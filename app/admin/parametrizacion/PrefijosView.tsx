@@ -23,6 +23,7 @@ import { calculateEstimatedTimeMinutes } from "@/lib/algorithms/sla";
 
 export default function ParametrizacionPage() {
   const [prefijos, setPrefijos] = useState<any[]>([]);
+  const [tiposMercancia, setTiposMercancia] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export default function ParametrizacionPage() {
     prefijo: "",
     categoria_sector: "AUTOS",
     subcategoria_proveedor: "",
-    tipo_mercancia: "AUTOPARTES",
+    tipoMercanciaId: "",
     items_promedio: 50,
     via_transporte: "AEREA",
     lugar_nacionalizacion: "BOGOTA",
@@ -50,6 +51,16 @@ export default function ParametrizacionPage() {
   };
 
   const [formData, setFormData] = useState(initialForm);
+
+  const fetchTipos = async () => {
+    try {
+      const res = await fetch("/api/tipos-mercancia");
+      const data = await res.json();
+      setTiposMercancia(data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const fetchPrefijos = async () => {
     try {
@@ -65,6 +76,7 @@ export default function ParametrizacionPage() {
   };
 
   useEffect(() => {
+    fetchTipos();
     fetchPrefijos();
   }, []);
 
@@ -81,7 +93,7 @@ export default function ParametrizacionPage() {
       prefijo: p.prefijo,
       categoria_sector: p.categoria_sector,
       subcategoria_proveedor: p.subcategoria_proveedor || "",
-      tipo_mercancia: p.tipo_mercancia,
+      tipoMercanciaId: p.tipoMercanciaId || "",
       items_promedio: p.items_promedio,
       via_transporte: p.via_transporte,
       lugar_nacionalizacion: p.lugar_nacionalizacion,
@@ -147,8 +159,12 @@ export default function ParametrizacionPage() {
   };
 
   // Preview algorítmico en tiempo real dentro del modal
-  const previewDiff = calculateDifficultyScore(formData);
-  const previewSla = calculateEstimatedTimeMinutes(formData);
+  const selectedTipo = tiposMercancia.find(t => t.id === formData.tipoMercanciaId) || { nombre: "N/A", puntos: 1 };
+  const previewDiff = calculateDifficultyScore({
+    ...formData,
+    tipo_mercancia: selectedTipo
+  } as any);
+  const previewSla = calculateEstimatedTimeMinutes(formData as any);
 
   const filteredPrefijos = prefijos.filter((p) => {
     const matchSector =
@@ -159,7 +175,7 @@ export default function ParametrizacionPage() {
         : p.prefijo.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (p.subcategoria_proveedor &&
           p.subcategoria_proveedor.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        p.tipo_mercancia.toLowerCase().includes(searchQuery.toLowerCase());
+        p.tipoMercancia?.nombre?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchSector && matchSearch;
   });
 
@@ -273,7 +289,7 @@ export default function ParametrizacionPage() {
                       {p.categoria_sector}
                     </span>
                     <span className="text-[11px] text-slate-500 font-mono">
-                      {p.tipo_mercancia}
+                      {p.tipoMercancia?.nombre}
                     </span>
                   </td>
 
@@ -432,23 +448,18 @@ export default function ParametrizacionPage() {
                     Tipo de Mercancía
                   </label>
                   <select
-                    value={formData.tipo_mercancia}
+                    value={formData.tipoMercanciaId}
                     onChange={(e) =>
-                      setFormData({ ...formData, tipo_mercancia: e.target.value })
+                      setFormData({ ...formData, tipoMercanciaId: e.target.value })
                     }
                     className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   >
-                    <option value="AMBIENTAL">AMBIENTAL (Muy Alta)</option>
-                    <option value="AUTOPARTES">AUTOPARTES (Muy Alta)</option>
-                    <option value="TUBERIA">TUBERIA (Muy Alta)</option>
-                    <option value="MANTENIMIENTOS">MANTENIMIENTOS (Alta)</option>
-                    <option value="REPUESTOS_VARIOS">REPUESTOS_VARIOS (Alta)</option>
-                    <option value="REPUESTOS_AUTOS">REPUESTOS_AUTOS (Media)</option>
-                    <option value="REPUESTOS_MOTOS">REPUESTOS_MOTOS (Baja)</option>
-                    <option value="ACEITES">ACEITES (Muy Baja)</option>
-                    <option value="BUJIAS">BUJIAS (Muy Baja)</option>
-                    <option value="BATERIAS">BATERIAS (Muy Baja)</option>
-                    <option value="CADENAS">CADENAS (Muy Baja)</option>
+                    <option value="" disabled>Seleccione un tipo...</option>
+                    {tiposMercancia.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nombre} (Puntos: {t.puntos})
+                      </option>
+                    ))}
                   </select>
                 </div>
 
