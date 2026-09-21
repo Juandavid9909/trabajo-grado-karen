@@ -1,0 +1,130 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { calculateDifficultyScore } from "@/lib/algorithms/difficulty";
+import { calculateEstimatedTimeMinutes } from "@/lib/algorithms/sla";
+import { autoAssignOrder } from "@/lib/algorithms/balancing";
+import { EstadoPedido } from "@/lib/types";
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const estado = searchParams.get("estado");
+    const auxiliarId = searchParams.get("auxiliarId");
+
+    const where: any = {};
+    if (estado) {
+      where.estado = estado;
+    }
+    if (auxiliarId) {
+      where.auxiliarId = auxiliarId;
+    }
+
+    const pedidos = await prisma.pedido.findMany({
+      where,
+      include: {
+        prefijoRel: true,
+        auxiliar: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return NextResponse.json(pedidos);
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: "Error al obtener pedidos", details: error.message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { prefijoId, consecutivo, autoAssign } = body;
+
+    if (!prefijoId || !consecutivo) {
+      return NextResponse.json(
+        { error: "Prefijo y Consecutivo son requeridos" },
+        { status: 400 }
+      );
+    }
+
+    const prefijo = await prisma.caracterizacionPrefijo.findUnique({
+      where: { id: prefijoId },
+    });
+
+    if (!prefijo) {
+      return NextResponse.json(
+        { error: "Prefijo no encontrado" },
+        { status: 404 }
+      );
+    }
+
+    const formattedConsecutivo = String(consecutivo).trim().padStart(5, "0");
+    const codigoCompleto = `${prefijo.prefijo}-${formattedConsecutivo}`;
+
+    // Verificar si ya existe
+    const existente = await prisma.pedido.findUnique({
+      where: { codigoCompleto },
+    });
+
+    if (existente) {
+      return NextResponse.json(
+        { error: `El pedido con código ${codigoCompleto} ya está registrado` },
+        { status: 409 }
+      );
+    }
+
+    // Calcular dificultad y SLA
+    const diff = calculateDifficultyScore(prefijo);
+    const sla = calculateEstimatedTimeMinutes(prefijo);
+
+    // Crear el pedido
+    const pedido = await prisma.pedido.create({
+      data: {
+        prefijoId: prefijo.id,
+        consecutivo: formattedConsecutivo,
+        codigoCompleto,
+        scoreDificultad: diff.score,
+        nivelDificultad: diff.nivel,
+        esfuerzoMinutosEstimado: sla.tiempoTotalMinutos,
+        estado: EstadoPedido.SIN_ASIGNAR,
+      },
+      include: {
+        prefijoRel: true,
+        auxiliar: true,
+      },
+    });
+
+    // Si se solicitó asignación automática inmediata
+    if (autoAssign) {
+      try {
+        const asignacion = await autoAssignOrder(pedido.id);
+        return NextResponse.json(
+          {
+            pedido: asignacion.pedido,
+            assignedTo: asignacion.auxiliarAsignado,
+            message: "Pedido registrado y asignado automáticamente con éxito",
+          },
+          { status: 201 }
+        );
+      } catch (assignError: any) {
+        // Si no hay auxiliares disponibles, el pedido queda SIN_ASIGNAR
+        return NextResponse.json(
+          {
+            pedido,
+            warning: `Registrado sin asignar: ${assignError.message}`,
+          },
+          { status: 201 }
+        );
+      }
+    }
+
+    return NextResponse.json({ pedido }, { status: 201 });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: "Error al registrar pedido", details: error.message },
+      { status: 500 }
+    );
+  }
+}

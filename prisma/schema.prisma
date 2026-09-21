@@ -1,0 +1,125 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum SectorCategoria {
+  AUTOS
+  MOTOS
+  VARIOS
+}
+
+enum ViaTransporte {
+  AEREA
+  MARITIMA
+  CABOTAJE
+  AEREA_MARITIMA
+}
+
+enum LugarNacionalizacion {
+  CARTAGENA
+  BUENAVENTURA
+  BOGOTA
+  CALI
+}
+
+enum TipoMercancia {
+  AMBIENTAL
+  AUTOPARTES
+  TUBERIA
+  MANTENIMIENTOS
+  REPUESTOS_VARIOS
+  REPUESTOS_AUTOS
+  REPUESTOS_MOTOS
+  ACEITES
+  BUJIAS
+  BATERIAS
+}
+
+enum EstadoEtapa {
+  PENDIENTE
+  EN_PROCESO
+  COMPLETADO
+}
+
+enum EstadoPedido {
+  SIN_ASIGNAR
+  EN_PROCESO
+  FINALIZADO
+}
+
+enum RolUsuario {
+  ADMIN
+  AUXILIAR
+}
+
+model CaracterizacionPrefijo {
+  id                            String               @id @default(uuid())
+  prefijo                       String               @unique // ej. "RAD", "PDS", "HMG", "RAS"
+  categoria_sector              SectorCategoria
+  subcategoria_proveedor        String?              // ej. "Shell", "Poweroad", "Ambiental"
+  tipo_mercancia                TipoMercancia
+  items_promedio                Int                  // Cantidad promedio de líneas/ítems por pedido
+  via_transporte                ViaTransporte
+  lugar_nacionalizacion         LugarNacionalizacion
+  pais_procedencia              String               // Metadata (ej. "EEUU", "China", "Japón")
+  requiere_criterio_origen      Boolean              @default(false) // TLC
+  requiere_registro_importacion Boolean              @default(false) // VUCE / Licencias
+  
+  // Tiempos Estándar de Gestión (SLA en minutos por ítem o tiempo fijo)
+  tiempo_grabacion_min_per_item     Float              @default(1.5)
+  tiempo_clasificacion_min_per_item Float              @default(3.0)
+  tiempo_liquidacion_min_per_item   Float              @default(1.0)
+  tiempo_fijo_tramites_min          Float              @default(0.0) // Tiempo fijo si requiere VUCE/TLC
+
+  pedidos                       Pedido[]
+  createdAt                     DateTime             @default(now())
+  updatedAt                     DateTime             @updatedAt
+}
+
+model Usuario {
+  id                String       @id @default(uuid())
+  nombre            String
+  email             String       @unique
+  rol               RolUsuario   @default(AUXILIAR)
+  activo            Boolean      @default(true)
+  capacidad_diaria  Float        @default(480) // Capacidad en minutos laborales por día (8 hrs = 480 min)
+  
+  pedidosAsignados  Pedido[]     @relation("AuxiliarPedidos")
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+model Pedido {
+  id                        String                 @id @default(uuid())
+  prefijoId                 String
+  prefijoRel                CaracterizacionPrefijo @relation(fields: [prefijoId], references: [id])
+  consecutivo               String                 // ej. "00124"
+  codigoCompleto            String                 @unique // ej. "PDS-00124"
+  
+  // Resultados Calculados de Complejidad y SLA
+  scoreDificultad           Float                  // Puntaje calculado (0.70 - 5.00)
+  nivelDificultad           String                 // "Muy Baja", "Baja", "Media", "Alta", "Muy Alta"
+  esfuerzoMinutosEstimado   Float                  // Tiempo total estimado en minutos
+  
+  // Estado de Asignación y Proceso
+  estado                    EstadoPedido           @default(SIN_ASIGNAR)
+  auxiliarId                String?
+  auxiliar                  Usuario?               @relation("AuxiliarPedidos", fields: [auxiliarId], references: [id])
+  
+  // Progreso de las 3 etapas consecutivas (desarrolladas en su totalidad por el mismo auxiliar)
+  etapa1_grabacion          EstadoEtapa            @default(PENDIENTE)
+  etapa2_clasificacion      EstadoEtapa            @default(PENDIENTE)
+  etapa3_liquidacion        EstadoEtapa            @default(PENDIENTE)
+
+  fechaIngreso              DateTime               @default(now())
+  fechaAsignacion           DateTime?
+  fechaFinalizacion         DateTime?
+  
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
+}
