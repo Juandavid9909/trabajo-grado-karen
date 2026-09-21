@@ -157,9 +157,9 @@ export default function ParametrizacionPage() {
       searchQuery.trim() === ""
         ? true
         : p.prefijo.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (p.subcategoria_proveedor &&
-            p.subcategoria_proveedor.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          p.tipo_mercancia.toLowerCase().includes(searchQuery.toLowerCase());
+        (p.subcategoria_proveedor &&
+          p.subcategoria_proveedor.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        p.tipo_mercancia.toLowerCase().includes(searchQuery.toLowerCase());
     return matchSector && matchSearch;
   });
 
@@ -293,20 +293,18 @@ export default function ParametrizacionPage() {
                   <td className="py-4 px-4">
                     <div className="flex flex-col gap-1">
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${
-                          p.requiere_registro_importacion
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${p.requiere_registro_importacion
                             ? "bg-amber-50 text-amber-800 border border-amber-200"
                             : "bg-slate-100 text-slate-500 border border-slate-200"
-                        }`}
+                          }`}
                       >
                         VUCE: {p.requiere_registro_importacion ? "Sí (+30m)" : "No"}
                       </span>
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${
-                          p.requiere_criterio_origen
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded w-fit ${p.requiere_criterio_origen
                             ? "bg-cyan-50 text-cyan-800 border border-cyan-200"
                             : "bg-slate-100 text-slate-500 border border-slate-200"
-                        }`}
+                          }`}
                       >
                         TLC: {p.requiere_criterio_origen ? "Sí" : "No"}
                       </span>
@@ -450,6 +448,7 @@ export default function ParametrizacionPage() {
                     <option value="ACEITES">ACEITES (Muy Baja)</option>
                     <option value="BUJIAS">BUJIAS (Muy Baja)</option>
                     <option value="BATERIAS">BATERIAS (Muy Baja)</option>
+                    <option value="CADENAS">CADENAS (Muy Baja)</option>
                   </select>
                 </div>
 

@@ -29,6 +29,7 @@ export enum TipoMercancia {
   ACEITES = "ACEITES",
   BUJIAS = "BUJIAS",
   BATERIAS = "BATERIAS",
+  CADENAS = "CADENAS",
 }
 
 export enum EstadoEtapa {

@@ -38,6 +38,7 @@ enum TipoMercancia {
   ACEITES
   BUJIAS
   BATERIAS
+  CADENAS
 }
 
 enum EstadoEtapa {

@@ -99,9 +99,11 @@ export function calculateDifficultyScore(
     case TipoMercancia.ACEITES:
     case TipoMercancia.BUJIAS:
     case TipoMercancia.BATERIAS:
+    case TipoMercancia.CADENAS:
     case "ACEITES":
     case "BUJIAS":
     case "BATERIAS":
+    case "CADENAS":
     default:
       f5Points = 1;
       f5Detalle = "Muy Baja complejidad (Líneas homogéneas y conocidas)";
