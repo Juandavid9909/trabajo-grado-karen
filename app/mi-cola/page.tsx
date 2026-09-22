@@ -375,7 +375,7 @@ export default function MiColaPage() {
                     <span className="text-slate-600">
                       Ítems:{" "}
                       <strong className="text-slate-900 font-bold">
-                        {pedido.prefijoRel?.items_promedio}
+                        {pedido.cantidadItems || pedido.prefijoRel?.items_promedio}
                       </strong>
                     </span>
                     <span className="text-slate-600">

@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       autoAssign,
       lugar_nacionalizacion,
       via_transporte,
+      cantidadItems,
     } = body;
 
     if (!prefijoId || !consecutivo) {
@@ -82,18 +83,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Tomar aduana y vía seleccionadas (o por defecto las del prefijo)
+    // Tomar aduana, vía y cantidad de ítems seleccionadas (o por defecto las del prefijo)
+    const finalItems = Number(cantidadItems) > 0 ? Number(cantidadItems) : prefijo.items_promedio;
     const finalAduana = lugar_nacionalizacion || prefijo.lugar_nacionalizacion;
     const finalVia = via_transporte || prefijo.via_transporte;
 
-    // Calcular dificultad y SLA específicos para este despacho
+    // Calcular dificultad y SLA específicos para la cantidad real de este despacho
     const diff = calculateDifficultyScore({
       ...prefijo,
+      items_promedio: finalItems,
       lugar_nacionalizacion: finalAduana,
       via_transporte: finalVia,
       tipo_mercancia: prefijo.tipoMercancia,
     } as any);
-    const sla = calculateEstimatedTimeMinutes(prefijo);
+    const sla = calculateEstimatedTimeMinutes({
+      ...prefijo,
+      items_promedio: finalItems,
+    });
 
     // Crear el pedido
     const pedido = await prisma.pedido.create({
@@ -103,6 +109,7 @@ export async function POST(request: Request) {
         codigoCompleto,
         lugar_nacionalizacion: finalAduana,
         via_transporte: finalVia,
+        cantidadItems: finalItems,
         scoreDificultad: diff.score,
         nivelDificultad: diff.nivel,
         esfuerzoMinutosEstimado: sla.tiempoTotalMinutos,

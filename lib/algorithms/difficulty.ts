@@ -104,7 +104,7 @@ export function calculateDifficultyScore(
     nivel,
     factors: {
       f1_volumen: {
-        nombre: "Volumen de ítems Promedio",
+        nombre: "Volumen de ítems",
         pesoPorcentaje: 40,
         valorOriginal: items,
         puntosAsignados: f1Points,

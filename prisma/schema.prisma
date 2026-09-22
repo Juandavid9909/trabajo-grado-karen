@@ -106,6 +106,7 @@ model Pedido {
   // Logística específica del embarque (permite sobrescribir la del prefijo)
   lugar_nacionalizacion LugarNacionalizacion?
   via_transporte        ViaTransporte?
+  cantidadItems         Int? // Cantidad real de ítems del despacho
 
   // Resultados Calculados de Complejidad y SLA
   scoreDificultad         Float // Puntaje calculado (0.70 - 5.00)

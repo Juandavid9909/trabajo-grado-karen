@@ -30,6 +30,7 @@ export default function NuevoPedidoPage() {
   const [autoAssign, setAutoAssign] = useState<boolean>(true);
   const [customAduana, setCustomAduana] = useState<string>("");
   const [customVia, setCustomVia] = useState<string>("");
+  const [customItems, setCustomItems] = useState<number | "">("");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<any | null>(null);
@@ -57,24 +58,27 @@ export default function NuevoPedidoPage() {
 
   const currentPrefijo = prefijos.find((p) => p.id === selectedPrefijoId);
 
-  // Sincronizar aduana y vía con los valores predeterminados del prefijo seleccionado
+  // Sincronizar aduana, vía e ítems con los valores predeterminados del prefijo seleccionado
   useEffect(() => {
     if (currentPrefijo) {
       setCustomAduana(currentPrefijo.lugar_nacionalizacion);
       setCustomVia(currentPrefijo.via_transporte);
+      setCustomItems(currentPrefijo.items_promedio);
     }
   }, [selectedPrefijoId, currentPrefijo]);
 
-  // Cálculos en tiempo real basados en la aduana y vía seleccionadas dinámicamente
+  // Cálculos en tiempo real basados en la cantidad real de ítems, aduana y vía seleccionadas dinámicamente
   let difficulty: DifficultyResult | null = null;
   let sla: SlaResult | null = null;
 
   if (currentPrefijo) {
     const activeAduana = customAduana || currentPrefijo.lugar_nacionalizacion;
     const activeVia = customVia || currentPrefijo.via_transporte;
+    const activeItems = Number(customItems) > 0 ? Number(customItems) : currentPrefijo.items_promedio;
 
     const prefijoForCalc = {
       ...currentPrefijo,
+      items_promedio: activeItems,
       lugar_nacionalizacion: activeAduana,
       via_transporte: activeVia,
       tipo_mercancia: currentPrefijo.tipoMercancia,
@@ -95,6 +99,8 @@ export default function NuevoPedidoPage() {
     setSuccessData(null);
 
     try {
+      const activeItems = Number(customItems) > 0 ? Number(customItems) : currentPrefijo?.items_promedio;
+
       const res = await fetch("/api/pedidos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -104,6 +110,7 @@ export default function NuevoPedidoPage() {
           autoAssign,
           lugar_nacionalizacion: customAduana || currentPrefijo?.lugar_nacionalizacion,
           via_transporte: customVia || currentPrefijo?.via_transporte,
+          cantidadItems: activeItems,
         }),
       });
 
@@ -324,35 +331,76 @@ export default function NuevoPedidoPage() {
                   Perfil Logístico del Despacho
                 </h3>
                 {(customAduana !== currentPrefijo.lugar_nacionalizacion ||
-                  customVia !== currentPrefijo.via_transporte) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomAduana(currentPrefijo.lugar_nacionalizacion);
-                      setCustomVia(currentPrefijo.via_transporte);
-                    }}
-                    className="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer"
-                  >
-                    Restablecer
-                  </button>
-                )}
+                  customVia !== currentPrefijo.via_transporte ||
+                  (customItems !== "" && Number(customItems) !== currentPrefijo.items_promedio)) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomAduana(currentPrefijo.lugar_nacionalizacion);
+                        setCustomVia(currentPrefijo.via_transporte);
+                        setCustomItems(currentPrefijo.items_promedio);
+                      }}
+                      className="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer"
+                    >
+                      Restablecer
+                    </button>
+                  )}
               </div>
 
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Puedes ajustar la aduana o vía para este despacho si difiere de lo habitual. La dificultad y el SLA se recalcularán al instante.
+                Puedes ajustar la cantidad real de ítems, la aduana o la vía de transporte si difiere de lo habitual. La dificultad y el SLA se recalculan al instante con base en la cantidad real.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-600">
                 {/* Sector (Informativo) */}
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Sector</span>
-                  <span className="text-slate-900 font-bold">{currentPrefijo.categoria_sector}</span>
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Sector / Categoría</span>
+                  <span className="text-slate-900 font-bold text-xs">{currentPrefijo.categoria_sector}</span>
+                  <span className="text-[10px] text-slate-400 font-mono">{currentPrefijo.tipoMercancia?.nombre}</span>
                 </div>
 
-                {/* Ítems Promedio (Informativo) */}
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Ítems Promedio</span>
-                  <span className="text-slate-900 font-bold">{currentPrefijo.items_promedio} líneas</span>
+                {/* Ítems Reales del Despacho (Editable) */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 focus-within:border-indigo-400 focus-within:bg-white transition-colors">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="customItemsInput" className="text-[10px] text-slate-600 uppercase font-semibold flex items-center gap-1 cursor-pointer">
+                      <Layers className="w-3 h-3 text-indigo-600" />
+                      Ítems Reales
+                    </label>
+                    <div className="flex items-center gap-1">
+                      {customItems !== "" && Number(customItems) !== currentPrefijo.items_promedio && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                          Ajustado
+                        </span>
+                      )}
+                      <span className="text-[9px] font-mono font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">
+                        {Number(customItems) > 800
+                          ? "5p (≥801)"
+                          : Number(customItems) > 300
+                            ? "4p (301-800)"
+                            : Number(customItems) > 80
+                              ? "3p (81-300)"
+                              : Number(customItems) >= 20
+                                ? "2p (20-80)"
+                                : "1p (<20)"}
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    id="customItemsInput"
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={customItems}
+                    onChange={(e) => {
+                      const val = e.target.value === "" ? "" : Math.max(1, Number(e.target.value));
+                      setCustomItems(val);
+                    }}
+                    placeholder={`Promedio: ${currentPrefijo.items_promedio}`}
+                    className="w-full h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                  <span className="text-[9px] text-slate-400 block truncate">
+                    Promedio base: {currentPrefijo.items_promedio} líneas
+                  </span>
                 </div>
 
                 {/* Aduana / Lugar Nacionalización (Editable) */}
@@ -360,7 +408,7 @@ export default function NuevoPedidoPage() {
                   <div className="flex items-center justify-between">
                     <label htmlFor="customAduanaSelect" className="text-[10px] text-slate-600 uppercase font-semibold flex items-center gap-1 cursor-pointer">
                       <MapPin className="w-3 h-3 text-indigo-600" />
-                      Aduana (Factor 4)
+                      Aduana
                     </label>
                     {customAduana !== currentPrefijo.lugar_nacionalizacion && (
                       <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">
@@ -458,15 +506,14 @@ export default function NuevoPedidoPage() {
                 <div className="mt-5 space-y-1.5">
                   <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden p-0.5 border border-slate-200">
                     <div
-                      className={`h-full rounded-full transition-all duration-700 ${
-                        difficulty.score >= 4.5
+                      className={`h-full rounded-full transition-all duration-700 ${difficulty.score >= 4.5
                           ? "bg-rose-500 shadow-xs"
                           : difficulty.score >= 3.5
-                          ? "bg-orange-500 shadow-xs"
-                          : difficulty.score >= 2.5
-                          ? "bg-amber-500 shadow-xs"
-                          : "bg-emerald-500 shadow-xs"
-                      }`}
+                            ? "bg-orange-500 shadow-xs"
+                            : difficulty.score >= 2.5
+                              ? "bg-amber-500 shadow-xs"
+                              : "bg-emerald-500 shadow-xs"
+                        }`}
                       style={{
                         width: `${Math.min(100, (difficulty.score / 5.0) * 100)}%`,
                       }}
