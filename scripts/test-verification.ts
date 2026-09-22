@@ -7,12 +7,12 @@ async function verifyAll() {
   console.log("=== INICIANDO PRUEBAS DE VERIFICACIÓN ===");
 
   // 1. Caso PDS: Autos | Autopartes | 324 ítems | Cartagena | VUCE: true | TLC: true
-  // F1: >150 ítems -> 5 pts * 0.4 = 2.0
+  // F1: 301-800 ítems -> 4 pts * 0.4 = 1.6
   // F2: VUCE true -> 5 pts * 0.2 = 1.0
   // F3: TLC true -> 5 pts * 0.1 = 0.5
   // F4: Cartagena -> 5 pts * 0.1 = 0.5
   // F5: Autopartes -> 5 pts * 0.2 = 1.0
-  // Score total esperado = 2.0 + 1.0 + 0.5 + 0.5 + 1.0 = 5.0 (Muy Alta)
+  // Score total esperado = 1.6 + 1.0 + 0.5 + 0.5 + 1.0 = 4.6 (Muy Alta)
   const pdsData = {
     items_promedio: 324,
     requiere_registro_importacion: true,
@@ -28,19 +28,19 @@ async function verifyAll() {
   console.log("PDS Score:", diffPds.score, "Nivel:", diffPds.nivel);
   console.log("PDS SLA Minutos:", slaPds.tiempoTotalMinutos, "(Horas:", slaPds.tiempoTotalHoras, ")");
 
-  if (diffPds.score === 5.0 && diffPds.nivel === "Muy Alta") {
+  if (diffPds.score === 4.6 && diffPds.nivel === "Muy Alta") {
     console.log("✔ PDS Dificultad: PASÓ");
   } else {
     console.error("❌ PDS Dificultad: FALLÓ", diffPds);
   }
 
   // 2. Caso HMG: Motos | Aceites | 15 ítems | Cali | VUCE: false | TLC: false
-  // F1: 10-50 ítems -> 2 pts * 0.4 = 0.8
+  // F1: <20 ítems -> 1 pto * 0.4 = 0.4
   // F2: VUCE false -> 0 pts * 0.2 = 0.0
   // F3: TLC false -> 0 pts * 0.1 = 0.0
   // F4: Cali -> 1 pto * 0.1 = 0.1
   // F5: Aceites -> 1 pto * 0.2 = 0.2
-  // Score total esperado = 0.8 + 0.0 + 0.0 + 0.1 + 0.2 = 1.1 (Muy Baja)
+  // Score total esperado = 0.4 + 0.0 + 0.0 + 0.1 + 0.2 = 0.7 (Muy Baja)
   const hmgData = {
     items_promedio: 15,
     requiere_registro_importacion: false,
@@ -56,7 +56,7 @@ async function verifyAll() {
   console.log("HMG Score:", diffHmg.score, "Nivel:", diffHmg.nivel);
   console.log("HMG SLA Minutos:", slaHmg.tiempoTotalMinutos, "(Horas:", slaHmg.tiempoTotalHoras, ")");
 
-  if (diffHmg.score === 1.1 && diffHmg.nivel === "Muy Baja") {
+  if (diffHmg.score === 0.7 && diffHmg.nivel === "Muy Baja") {
     console.log("✔ HMG Dificultad: PASÓ");
   } else {
     console.error("❌ HMG Dificultad: FALLÓ", diffHmg);

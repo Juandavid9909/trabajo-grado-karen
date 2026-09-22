@@ -20,18 +20,27 @@ export function calculateDifficultyScore(
   prefijoData: CaracterizacionInput
 ): DifficultyResult {
   // Factor 1: Volumen de ítems Promedio (Peso: 40%)
+  // Escala de 5 niveles:
+  // - < 20 ítems: 1 punto (Bajo volumen)
+  // - 20 a 80 ítems: 2 puntos (Volumen moderado)
+  // - 81 a 300 ítems: 3 puntos (Volumen medio-alto)
+  // - 301 a 800 ítems: 4 puntos (Volumen muy alto)
+  // - 801 ítems en adelante: 5 puntos (Volumen extremo)
   const items = Number(prefijoData.items_promedio) || 0;
   let f1Points = 1;
-  let f1Detalle = "< 10 ítems (Bajo volumen)";
-  if (items > 150) {
+  let f1Detalle = "< 20 ítems (Bajo volumen)";
+  if (items > 800) {
     f1Points = 5;
-    f1Detalle = "> 150 ítems (Volumen muy alto)";
-  } else if (items >= 51) {
+    f1Detalle = "≥ 801 ítems (Volumen extremo)";
+  } else if (items > 300) {
+    f1Points = 4;
+    f1Detalle = "301 - 800 ítems (Volumen muy alto)";
+  } else if (items > 80) {
     f1Points = 3;
-    f1Detalle = "51 - 150 ítems (Volumen medio-alto)";
-  } else if (items >= 10) {
+    f1Detalle = "81 - 300 ítems (Volumen medio-alto)";
+  } else if (items >= 20) {
     f1Points = 2;
-    f1Detalle = "10 - 50 ítems (Volumen moderado)";
+    f1Detalle = "20 - 80 ítems (Volumen moderado)";
   }
   const f1Weighted = f1Points * 0.40;
 
@@ -71,7 +80,7 @@ export function calculateDifficultyScore(
   const f5Points = prefijoData.tipo_mercancia.puntos;
   const f5Detalle = prefijoData.tipo_mercancia.detalle || "Clasificación basada en parámetros dinámicos";
   const tipo = prefijoData.tipo_mercancia.nombre;
-  
+
   const f5Weighted = f5Points * 0.20;
 
   // Cálculo total

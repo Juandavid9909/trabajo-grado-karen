@@ -465,9 +465,22 @@ export default function ParametrizacionPage() {
 
                 {/* Ítems Promedio */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Ítems Promedio por Pedido
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Ítems Promedio por Pedido
+                    </label>
+                    <span className="text-[10px] font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                      {formData.items_promedio > 800
+                        ? "5 pts (≥801)"
+                        : formData.items_promedio > 300
+                        ? "4 pts (301-800)"
+                        : formData.items_promedio > 80
+                        ? "3 pts (81-300)"
+                        : formData.items_promedio >= 20
+                        ? "2 pts (20-80)"
+                        : "1 pto (<20)"}
+                    </span>
+                  </div>
                   <input
                     type="number"
                     min={1}
@@ -482,6 +495,9 @@ export default function ParametrizacionPage() {
                     }
                     className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
+                  <span className="text-[10px] text-slate-500 block mt-1">
+                    Escala F1: &lt;20 (1p) • 20-80 (2p) • 81-300 (3p) • 301-800 (4p) • &gt;800 (5p)
+                  </span>
                 </div>
 
                 {/* Aduana / Lugar Nacionalización */}
