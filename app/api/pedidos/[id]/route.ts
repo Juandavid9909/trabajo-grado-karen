@@ -70,6 +70,8 @@ export async function PATCH(
       fechaFinalizacion = null;
     } else if (auxiliarId && actual.estado === EstadoPedido.SIN_ASIGNAR) {
       nextEstado = EstadoPedido.EN_PROCESO;
+    } else if (!auxiliarId && auxiliarId !== undefined) {
+      nextEstado = EstadoPedido.SIN_ASIGNAR;
     }
 
     const dataToUpdate: any = {
