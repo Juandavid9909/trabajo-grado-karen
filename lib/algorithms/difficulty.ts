@@ -105,7 +105,7 @@ export function calculateDifficultyScore(
     factors: {
       f1_volumen: {
         nombre: "Volumen de ítems",
-        pesoPorcentaje: 40,
+        pesoPorcentaje: 35,
         valorOriginal: items,
         puntosAsignados: f1Points,
         puntosPonderados: Math.round(f1Weighted * 100) / 100,
@@ -113,7 +113,7 @@ export function calculateDifficultyScore(
       },
       f2_vuce: {
         nombre: "Trámites Legales / VUCE",
-        pesoPorcentaje: 20,
+        pesoPorcentaje: 15,
         valorOriginal: requiereVuce,
         puntosAsignados: f2Points,
         puntosPonderados: Math.round(f2Weighted * 100) / 100,
@@ -121,7 +121,7 @@ export function calculateDifficultyScore(
       },
       f3_tlc: {
         nombre: "TLC y Criterio de Origen",
-        pesoPorcentaje: 10,
+        pesoPorcentaje: 15,
         valorOriginal: requiereTlc,
         puntosAsignados: f3Points,
         puntosPonderados: Math.round(f3Weighted * 100) / 100,
@@ -137,7 +137,7 @@ export function calculateDifficultyScore(
       },
       f5_tipoMercancia: {
         nombre: "Tipo de Mercancía",
-        pesoPorcentaje: 20,
+        pesoPorcentaje: 25,
         valorOriginal: tipo,
         puntosAsignados: f5Points,
         puntosPonderados: Math.round(f5Weighted * 100) / 100,
