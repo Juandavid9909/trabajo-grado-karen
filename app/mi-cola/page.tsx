@@ -112,17 +112,70 @@ export default function MiColaPage() {
 
   const selectedAuxiliar = auxiliares.find((a) => a.id === selectedAuxiliarId);
 
-  // Cálculos de métricas del auxiliar
+  const getTiempoFaseActiva = (p: any) => {
+    const fase = p.faseActual || "FASE_1_GRABACION";
+    switch (fase) {
+      case "FASE_1_GRABACION":
+        return p.tiempoFase1Min && p.tiempoFase1Min > 0
+          ? p.tiempoFase1Min
+          : Math.round(p.esfuerzoMinutosEstimado * 0.27);
+      case "FASE_2_CLASIFICACION":
+        return p.tiempoFase2Min && p.tiempoFase2Min > 0
+          ? p.tiempoFase2Min
+          : Math.round(p.esfuerzoMinutosEstimado * 0.54);
+      case "FASE_3_LIQUIDACION":
+        return p.tiempoFase3Min && p.tiempoFase3Min > 0
+          ? p.tiempoFase3Min
+          : Math.round(p.esfuerzoMinutosEstimado * 0.19);
+      default:
+        return 0;
+    }
+  };
+
+  const getFaseBadge = (fase?: string) => {
+    switch (fase) {
+      case "FASE_1_GRABACION":
+        return {
+          label: "Fase 1: Grabación",
+          classes: "bg-indigo-50 text-indigo-700 border-indigo-200",
+        };
+      case "FASE_2_CLASIFICACION":
+        return {
+          label: "Fase 2: Clasificación",
+          classes: "bg-purple-50 text-purple-700 border-purple-200",
+        };
+      case "FASE_3_LIQUIDACION":
+        return {
+          label: "Fase 3: Liquidación",
+          classes: "bg-cyan-50 text-cyan-700 border-cyan-200",
+        };
+      case "FINALIZADO":
+        return {
+          label: "Completado",
+          classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        };
+      default:
+        return {
+          label: "Fase 1: Grabación",
+          classes: "bg-indigo-50 text-indigo-700 border-indigo-200",
+        };
+    }
+  };
+
+  // Cálculos de métricas del auxiliar:
+  // Solo suma minutos de los pedidos donde este auxiliar tiene asignada la fase activa
   const pedidosActivos = pedidos.filter(
     (p) => p.estado === EstadoPedido.EN_PROCESO || p.estado === EstadoPedido.SIN_ASIGNAR
   );
   const pedidosFinalizados = pedidos.filter(
     (p) => p.estado === EstadoPedido.FINALIZADO
   );
-  const cargaPendienteMinutos = pedidosActivos.reduce(
-    (acc, p) => acc + (p.esfuerzoMinutosEstimado || 0),
-    0
-  );
+  const cargaPendienteMinutos = pedidosActivos.reduce((acc, p) => {
+    if (p.auxiliarId === selectedAuxiliarId) {
+      return acc + getTiempoFaseActiva(p);
+    }
+    return acc;
+  }, 0);
 
   const displayedPedidos = pedidos.filter((p) => {
     if (statusFilter === "ACTIVOS") {
@@ -349,9 +402,16 @@ export default function MiColaPage() {
               >
                 {/* Cabecera del Pedido */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xl font-black text-slate-900 tracking-wider">
                       {pedido.codigoCompleto}
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border shadow-2xs ${
+                        getFaseBadge(pedido.faseActual).classes
+                      }`}
+                    >
+                      {getFaseBadge(pedido.faseActual).label}
                     </span>
                     <span
                       className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${getNivelBadge(
@@ -367,11 +427,16 @@ export default function MiColaPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs font-medium">
-                    <span className="flex items-center gap-1 text-slate-800 font-mono font-bold">
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+                    <div className="flex items-center gap-1.5 font-mono">
                       <Clock className="w-4 h-4 text-indigo-600" />
-                      SLA: {pedido.esfuerzoMinutosEstimado} min
-                    </span>
+                      <span className="text-slate-900 font-bold">
+                        Fase: {getTiempoFaseActiva(pedido)} min
+                      </span>
+                      <span className="text-slate-400 font-normal">
+                        (Total: {pedido.esfuerzoMinutosEstimado} min)
+                      </span>
+                    </div>
                     <span className="text-slate-600">
                       Ítems:{" "}
                       <strong className="text-slate-900 font-bold">
@@ -419,6 +484,16 @@ export default function MiColaPage() {
                         <p className="text-[11px] text-slate-500 mt-0.5">
                           Digitación de cabeceras, líneas e ítems del pedido.
                         </p>
+                        <div className="mt-2 text-[10px] text-slate-600 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Tiempo Fase:</span>
+                            <span className="font-mono font-bold text-slate-800">{pedido.tiempoFase1Min || Math.round(pedido.esfuerzoMinutosEstimado * 0.27)} min</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Auxiliar:</span>
+                            <span className="font-semibold text-indigo-700">{pedido.auxiliarFase1?.nombre || (pedido.faseActual === "FASE_1_GRABACION" ? pedido.auxiliar?.nombre : null) || "Sin Asignar"}</span>
+                          </div>
+                        </div>
                       </div>
 
                       <button
@@ -470,6 +545,16 @@ export default function MiColaPage() {
                         <p className="text-[11px] text-slate-500 mt-0.5">
                           Descripciones mínimas, subpartidas y aranceles.
                         </p>
+                        <div className="mt-2 text-[10px] text-slate-600 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Tiempo Fase:</span>
+                            <span className="font-mono font-bold text-slate-800">{pedido.tiempoFase2Min || Math.round(pedido.esfuerzoMinutosEstimado * 0.54)} min</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Auxiliar:</span>
+                            <span className="font-semibold text-indigo-700">{pedido.auxiliarFase2?.nombre || (pedido.faseActual === "FASE_2_CLASIFICACION" ? pedido.auxiliar?.nombre : null) || "Sin Asignar"}</span>
+                          </div>
+                        </div>
                       </div>
 
                       <button
@@ -521,6 +606,16 @@ export default function MiColaPage() {
                         <p className="text-[11px] text-slate-500 mt-0.5">
                           Tributos aduaneros, VUCE, TLC y cierre del pedido.
                         </p>
+                        <div className="mt-2 text-[10px] text-slate-600 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Tiempo Fase:</span>
+                            <span className="font-mono font-bold text-slate-800">{pedido.tiempoFase3Min || Math.round(pedido.esfuerzoMinutosEstimado * 0.19)} min</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-400 font-medium">Auxiliar:</span>
+                            <span className="font-semibold text-indigo-700">{pedido.auxiliarFase3?.nombre || (pedido.faseActual === "FASE_3_LIQUIDACION" ? pedido.auxiliar?.nombre : null) || "Sin Asignar"}</span>
+                          </div>
+                        </div>
                       </div>
 
                       <button

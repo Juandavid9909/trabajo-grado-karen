@@ -54,7 +54,8 @@ export async function PATCH(
     const nextEtapa2 = etapa2_clasificacion ?? actual.etapa2_clasificacion;
     const nextEtapa3 = etapa3_liquidacion ?? actual.etapa3_liquidacion;
 
-    // Si las 3 etapas están completadas, el pedido pasa automáticamente a FINALIZADO
+    // Calcular la nueva fase activa según el progreso de las 3 etapas
+    let nextFaseActual: any = actual.faseActual;
     let nextEstado = estado ?? actual.estado;
     let fechaFinalizacion = actual.fechaFinalizacion;
 
@@ -63,29 +64,65 @@ export async function PATCH(
       nextEtapa2 === EstadoEtapa.COMPLETADO &&
       nextEtapa3 === EstadoEtapa.COMPLETADO
     ) {
+      nextFaseActual = "FINALIZADO";
       nextEstado = EstadoPedido.FINALIZADO;
       fechaFinalizacion = fechaFinalizacion || new Date();
-    } else if (actual.estado === EstadoPedido.FINALIZADO && nextEstado !== EstadoPedido.FINALIZADO) {
-      // Si se reabre
+    } else if (nextEtapa1 !== EstadoEtapa.COMPLETADO) {
+      nextFaseActual = "FASE_1_GRABACION";
+    } else if (nextEtapa2 !== EstadoEtapa.COMPLETADO) {
+      nextFaseActual = "FASE_2_CLASIFICACION";
+    } else {
+      nextFaseActual = "FASE_3_LIQUIDACION";
+    }
+
+    // Si hubo reapertura
+    if (actual.estado === EstadoPedido.FINALIZADO && nextEstado !== EstadoPedido.FINALIZADO) {
       fechaFinalizacion = null;
-    } else if (auxiliarId && actual.estado === EstadoPedido.SIN_ASIGNAR) {
-      nextEstado = EstadoPedido.EN_PROCESO;
-    } else if (!auxiliarId && auxiliarId !== undefined) {
-      nextEstado = EstadoPedido.SIN_ASIGNAR;
     }
 
     const dataToUpdate: any = {
       etapa1_grabacion: nextEtapa1,
       etapa2_clasificacion: nextEtapa2,
       etapa3_liquidacion: nextEtapa3,
+      faseActual: nextFaseActual,
       estado: nextEstado,
       fechaFinalizacion,
     };
 
+    // Detectar si avanzó de fase para dejar la nueva fase pendiente de reparto si no tiene auxiliar
+    const faseCambio = actual.faseActual !== nextFaseActual;
+    if (faseCambio && nextFaseActual !== "FINALIZADO") {
+      if (nextFaseActual === "FASE_2_CLASIFICACION" && !actual.auxiliarFase2Id) {
+        dataToUpdate.auxiliarId = null;
+        dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
+      } else if (nextFaseActual === "FASE_3_LIQUIDACION" && !actual.auxiliarFase3Id) {
+        dataToUpdate.auxiliarId = null;
+        dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
+      }
+    }
+
+    // Asignación explícita de auxiliar
     if (auxiliarId !== undefined) {
-      dataToUpdate.auxiliarId = auxiliarId || null;
-      if (auxiliarId && !actual.fechaAsignacion) {
-        dataToUpdate.fechaAsignacion = new Date();
+      const targetAuxId = auxiliarId || null;
+      dataToUpdate.auxiliarId = targetAuxId;
+
+      if (targetAuxId) {
+        dataToUpdate.estado = EstadoPedido.EN_PROCESO;
+        if (!actual.fechaAsignacion) {
+          dataToUpdate.fechaAsignacion = new Date();
+        }
+      } else {
+        dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
+      }
+
+      // Asignar al campo específico de la fase activa
+      const faseDestino = dataToUpdate.faseActual || actual.faseActual;
+      if (faseDestino === "FASE_1_GRABACION") {
+        dataToUpdate.auxiliarFase1Id = targetAuxId;
+      } else if (faseDestino === "FASE_2_CLASIFICACION") {
+        dataToUpdate.auxiliarFase2Id = targetAuxId;
+      } else if (faseDestino === "FASE_3_LIQUIDACION") {
+        dataToUpdate.auxiliarFase3Id = targetAuxId;
       }
     }
 
@@ -95,6 +132,9 @@ export async function PATCH(
       include: {
         prefijoRel: true,
         auxiliar: true,
+        auxiliarFase1: true,
+        auxiliarFase2: true,
+        auxiliarFase3: true,
       },
     });
 

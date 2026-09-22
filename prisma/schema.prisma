@@ -39,6 +39,13 @@ enum EstadoPedido {
   FINALIZADO
 }
 
+enum FasePedido {
+  FASE_1_GRABACION
+  FASE_2_CLASIFICACION
+  FASE_3_LIQUIDACION
+  FINALIZADO
+}
+
 enum RolUsuario {
   ADMIN
   AUXILIAR
@@ -92,6 +99,9 @@ model Usuario {
   capacidad_diaria Float      @default(480) // Capacidad en minutos laborales por día (8 hrs = 480 min)
 
   pedidosAsignados Pedido[] @relation("AuxiliarPedidos")
+  pedidosFase1     Pedido[] @relation("AuxiliarFase1")
+  pedidosFase2     Pedido[] @relation("AuxiliarFase2")
+  pedidosFase3     Pedido[] @relation("AuxiliarFase3")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
@@ -113,12 +123,28 @@ model Pedido {
   nivelDificultad         String // "Muy Baja", "Baja", "Media", "Alta", "Muy Alta"
   esfuerzoMinutosEstimado Float // Tiempo total estimado en minutos
 
+  // Tiempos específicos por fase (en minutos)
+  tiempoFase1Min          Float @default(0) // Grabación
+  tiempoFase2Min          Float @default(0) // Clasificación
+  tiempoFase3Min          Float @default(0) // Liquidación
+
+  // Fase actual que requiere trabajo
+  faseActual              FasePedido @default(FASE_1_GRABACION)
+
   // Estado de Asignación y Proceso
   estado     EstadoPedido @default(SIN_ASIGNAR)
-  auxiliarId String?
+  auxiliarId String? // Auxiliar de la fase activa actual
   auxiliar   Usuario?     @relation("AuxiliarPedidos", fields: [auxiliarId], references: [id])
 
-  // Progreso de las 3 etapas consecutivas (desarrolladas en su totalidad por el mismo auxiliar)
+  // Asignación de auxiliares por cada fase
+  auxiliarFase1Id String?
+  auxiliarFase1   Usuario? @relation("AuxiliarFase1", fields: [auxiliarFase1Id], references: [id])
+  auxiliarFase2Id String?
+  auxiliarFase2   Usuario? @relation("AuxiliarFase2", fields: [auxiliarFase2Id], references: [id])
+  auxiliarFase3Id String?
+  auxiliarFase3   Usuario? @relation("AuxiliarFase3", fields: [auxiliarFase3Id], references: [id])
+
+  // Progreso de las 3 etapas consecutivas
   etapa1_grabacion     EstadoEtapa @default(PENDIENTE)
   etapa2_clasificacion EstadoEtapa @default(PENDIENTE)
   etapa3_liquidacion   EstadoEtapa @default(PENDIENTE)

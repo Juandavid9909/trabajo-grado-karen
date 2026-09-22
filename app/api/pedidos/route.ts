@@ -16,14 +16,24 @@ export async function GET(request: Request) {
       where.estado = estado;
     }
     if (auxiliarId) {
-      where.auxiliarId = auxiliarId;
+      where.OR = [
+        { auxiliarId },
+        { auxiliarFase1Id: auxiliarId },
+        { auxiliarFase2Id: auxiliarId },
+        { auxiliarFase3Id: auxiliarId },
+      ];
     }
 
     const pedidos = await prisma.pedido.findMany({
       where,
       include: {
-        prefijoRel: true,
+        prefijoRel: {
+          include: { tipoMercancia: true },
+        },
         auxiliar: true,
+        auxiliarFase1: true,
+        auxiliarFase2: true,
+        auxiliarFase3: true,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -113,6 +123,10 @@ export async function POST(request: Request) {
         scoreDificultad: diff.score,
         nivelDificultad: diff.nivel,
         esfuerzoMinutosEstimado: sla.tiempoTotalMinutos,
+        tiempoFase1Min: sla.tiempoGrabacionMin,
+        tiempoFase2Min: sla.tiempoClasificacionMin,
+        tiempoFase3Min: sla.tiempoLiquidacionMin + sla.tiempoTramitesMin,
+        faseActual: "FASE_1_GRABACION",
         estado: EstadoPedido.SIN_ASIGNAR,
       },
       include: {

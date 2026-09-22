@@ -19,6 +19,13 @@ export enum LugarNacionalizacion {
 }
 
 
+export enum FasePedido {
+  FASE_1_GRABACION = "FASE_1_GRABACION",
+  FASE_2_CLASIFICACION = "FASE_2_CLASIFICACION",
+  FASE_3_LIQUIDACION = "FASE_3_LIQUIDACION",
+  FINALIZADO = "FINALIZADO",
+}
+
 export enum EstadoEtapa {
   PENDIENTE = "PENDIENTE",
   EN_PROCESO = "EN_PROCESO",

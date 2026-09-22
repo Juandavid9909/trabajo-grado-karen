@@ -12,13 +12,28 @@ export async function GET() {
     const auxiliares = await getAuxiliaresWorkload();
     const pedidosSinAsignar = await prisma.pedido.findMany({
       where: {
+        faseActual: {
+          not: "FINALIZADO" as any,
+        },
+        estado: {
+          not: EstadoPedido.FINALIZADO,
+        },
         OR: [
           { estado: EstadoPedido.SIN_ASIGNAR },
           { auxiliarId: null },
+          { faseActual: "FASE_1_GRABACION" as any, auxiliarFase1Id: null },
+          { faseActual: "FASE_2_CLASIFICACION" as any, auxiliarFase2Id: null },
+          { faseActual: "FASE_3_LIQUIDACION" as any, auxiliarFase3Id: null },
         ],
       },
       include: {
-        prefijoRel: true,
+        prefijoRel: {
+          include: { tipoMercancia: true },
+        },
+        auxiliar: true,
+        auxiliarFase1: true,
+        auxiliarFase2: true,
+        auxiliarFase3: true,
       },
       orderBy: { createdAt: "asc" },
     });

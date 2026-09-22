@@ -46,7 +46,7 @@ export function calculateDifficultyScore(
 
   // Factor 2: Trámites Legales / VUCE (Peso: 15%)
   const requiereVuce = Boolean(prefijoData.requiere_registro_importacion);
-  const f2Points = requiereVuce ? 5 : 0;
+  const f2Points = requiereVuce ? 1 : 0;
   const f2Detalle = requiereVuce
     ? "Requiere Registro de Importación (VUCE / Licencias)"
     : "No requiere Registro de Importación";
@@ -54,7 +54,7 @@ export function calculateDifficultyScore(
 
   // Factor 3: TLC y Criterio de Origen (Peso: 15%)
   const requiereTlc = Boolean(prefijoData.requiere_criterio_origen);
-  const f3Points = requiereTlc ? 5 : 0;
+  const f3Points = requiereTlc ? 1 : 0;
   const f3Detalle = requiereTlc
     ? "Aplica Criterio de Origen / Certificado TLC"
     : "Sin Criterio de Origen";

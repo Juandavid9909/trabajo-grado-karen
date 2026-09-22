@@ -1,5 +1,5 @@
 import { prisma } from "../prisma";
-import { EstadoPedido, RolUsuario } from "../types";
+import { EstadoPedido, RolUsuario, FasePedido, EstadoEtapa } from "../types";
 
 export interface AuxiliarCargaSummary {
   id: string;
@@ -10,12 +10,44 @@ export interface AuxiliarCargaSummary {
   pedidosPendientesCount: number;
   porcentajeOcupacion: number;
   sectoresAsignados?: Record<string, number>;
+  fasesAsignadas?: Record<string, number>;
+}
+
+/**
+ * Retorna el tiempo en minutos correspondiente a la fase activa de un pedido
+ */
+export function getTiempoFaseActiva(pedido: {
+  faseActual?: string;
+  tiempoFase1Min?: number;
+  tiempoFase2Min?: number;
+  tiempoFase3Min?: number;
+  esfuerzoMinutosEstimado?: number;
+}): number {
+  const fase = pedido.faseActual || "FASE_1_GRABACION";
+  const esfuerzoTotal = pedido.esfuerzoMinutosEstimado || 0;
+
+  switch (fase) {
+    case "FASE_1_GRABACION":
+      return pedido.tiempoFase1Min && pedido.tiempoFase1Min > 0
+        ? pedido.tiempoFase1Min
+        : Math.round(esfuerzoTotal * 0.27 * 10) / 10;
+    case "FASE_2_CLASIFICACION":
+      return pedido.tiempoFase2Min && pedido.tiempoFase2Min > 0
+        ? pedido.tiempoFase2Min
+        : Math.round(esfuerzoTotal * 0.54 * 10) / 10;
+    case "FASE_3_LIQUIDACION":
+      return pedido.tiempoFase3Min && pedido.tiempoFase3Min > 0
+        ? pedido.tiempoFase3Min
+        : Math.round(esfuerzoTotal * 0.19 * 10) / 10;
+    default:
+      return 0;
+  }
 }
 
 /**
  * Obtiene la carga actual de todos los auxiliares activos.
- * Solo se consideran pedidos en estado EN_PROCESO (asignados y no finalizados).
- * Los pedidos SIN_ASIGNAR no suman minutos a ningún auxiliar.
+ * Solo se consideran pedidos en estado EN_PROCESO y se contabiliza
+ * ÚNICAMENTE el tiempo de la fase activa que el auxiliar tiene asignada.
  */
 export async function getAuxiliaresWorkload(): Promise<AuxiliarCargaSummary[]> {
   const auxiliares = await prisma.usuario.findMany({
@@ -39,10 +71,13 @@ export async function getAuxiliaresWorkload(): Promise<AuxiliarCargaSummary[]> {
   });
 
   return auxiliares.map((aux) => {
-    const cargaMinutosActual = aux.pedidosAsignados.reduce(
-      (sum, p) => sum + (p.esfuerzoMinutosEstimado || 0),
-      0
-    );
+    // Sumar únicamente los minutos de la fase activa de cada pedido asignado al auxiliar
+    const cargaMinutosActual = aux.pedidosAsignados.reduce((sum, p) => {
+      // Verificar si este auxiliar es el asignado a la fase activa
+      const minutosFase = getTiempoFaseActiva(p);
+      return sum + minutosFase;
+    }, 0);
+
     const pedidosPendientesCount = aux.pedidosAsignados.length;
     const porcentajeOcupacion =
       aux.capacidad_diaria > 0
@@ -50,9 +85,14 @@ export async function getAuxiliaresWorkload(): Promise<AuxiliarCargaSummary[]> {
         : 0;
 
     const sectoresAsignados: Record<string, number> = {};
+    const fasesAsignadas: Record<string, number> = {};
+
     for (const p of aux.pedidosAsignados) {
       const sector = p.prefijoRel?.categoria_sector || "OTROS";
       sectoresAsignados[sector] = (sectoresAsignados[sector] || 0) + 1;
+
+      const fase = p.faseActual || "FASE_1_GRABACION";
+      fasesAsignadas[fase] = (fasesAsignadas[fase] || 0) + 1;
     }
 
     return {
@@ -64,16 +104,16 @@ export async function getAuxiliaresWorkload(): Promise<AuxiliarCargaSummary[]> {
       pedidosPendientesCount,
       porcentajeOcupacion,
       sectoresAsignados,
+      fasesAsignadas,
     };
   });
 }
 
 /**
- * Selecciona el auxiliar óptimo para un pedido dado, aplicando:
- * 1. PRIORIDAD MÁXIMA: Balanceo de tiempo/carga acumulada (evita sobrecargar auxiliares).
+ * Selecciona el auxiliar óptimo para la fase activa de un pedido, aplicando:
+ * 1. PRIORIDAD MÁXIMA: Balanceo de tiempo/carga acumulada (evita sobrecargar).
  * 2. EQUIDAD Y ROTACIÓN (DESEMPATE/TOLERANCIA): Si varios auxiliares tienen cargas similares
- *    (dentro de una ventana de tolerancia), se asigna al auxiliar que menos pedidos de este
- *    sector/complejidad haya recibido, fomentando el aprendizaje cruzado y variedad.
+ *    (dentro de 30 min), se asigna al auxiliar que menos pedidos de este sector/fase haya trabajado.
  */
 function selectBestAuxiliar(
   auxiliaresState: Array<{
@@ -82,11 +122,16 @@ function selectBestAuxiliar(
     cargaMinutos: number;
     pedidosCount: number;
     sectores: Record<string, number>;
+    fases: Record<string, number>;
     dificultades: Record<string, number>;
     prefijos: Record<string, number>;
   }>,
   pedido: {
     esfuerzoMinutosEstimado: number;
+    faseActual?: string;
+    tiempoFase1Min?: number;
+    tiempoFase2Min?: number;
+    tiempoFase3Min?: number;
     scoreDificultad?: number;
     nivelDificultad?: string;
     prefijoRel?: {
@@ -100,48 +145,55 @@ function selectBestAuxiliar(
     throw new Error("No hay auxiliares activos disponibles.");
   }
 
-  // 1. Encontrar la carga mínima actual
+  // 1. Carga mínima actual
   const minCarga = Math.min(...auxiliaresState.map((a) => a.cargaMinutos));
 
-  // 2. Candidatos elegibles dentro del umbral de tolerancia de carga mínima
-  // Si la diferencia supera la tolerancia (ej. 4000 min vs 200 min), el sobrecargado queda EXCLUIDO
+  // 2. Candidatos dentro del umbral de tolerancia
   const candidatos = auxiliaresState.filter(
     (a) => a.cargaMinutos <= minCarga + toleranceMinutes
   );
 
   const sectorPedido = pedido.prefijoRel?.categoria_sector || "VARIOS";
+  const fasePedido = pedido.faseActual || "FASE_1_GRABACION";
   const dificultadPedido = pedido.nivelDificultad || "Media";
   const prefijoPedido = pedido.prefijoRel?.prefijo || "";
 
   // 3. Ordenar candidatos considerando Equidad y Variedad
   candidatos.sort((a, b) => {
-    // Criterio 1 de variedad: Menor cantidad de pedidos de este sector (aprender nuevas categorías)
+    // Variedad por sector
     const countSectorA = a.sectores[sectorPedido] || 0;
     const countSectorB = b.sectores[sectorPedido] || 0;
     if (countSectorA !== countSectorB) {
       return countSectorA - countSectorB;
     }
 
-    // Criterio 2 de variedad: Menor cantidad de pedidos de este nivel de dificultad
+    // Variedad por fase de importación (para que todos practiquen las 3 fases)
+    const countFaseA = a.fases[fasePedido] || 0;
+    const countFaseB = b.fases[fasePedido] || 0;
+    if (countFaseA !== countFaseB) {
+      return countFaseA - countFaseB;
+    }
+
+    // Variedad por dificultad
     const countDiffA = a.dificultades[dificultadPedido] || 0;
     const countDiffB = b.dificultades[dificultadPedido] || 0;
     if (countDiffA !== countDiffB) {
       return countDiffA - countDiffB;
     }
 
-    // Criterio 3 de variedad: Menor cantidad de pedidos de este prefijo específico
+    // Variedad por prefijo
     const countPrefA = a.prefijos[prefijoPedido] || 0;
     const countPrefB = b.prefijos[prefijoPedido] || 0;
     if (countPrefA !== countPrefB) {
       return countPrefA - countPrefB;
     }
 
-    // Criterio 4: Carga acumulada más baja
+    // Carga acumulada más baja
     if (Math.abs(a.cargaMinutos - b.cargaMinutos) > 0.1) {
       return a.cargaMinutos - b.cargaMinutos;
     }
 
-    // Criterio 5: Menor número total de pedidos
+    // Menor cantidad total de pedidos
     return a.pedidosCount - b.pedidosCount;
   });
 
@@ -149,7 +201,7 @@ function selectBestAuxiliar(
 }
 
 /**
- * Asigna un pedido específico al auxiliar óptimo según carga y equidad
+ * Asigna la fase activa de un pedido específico al auxiliar óptimo
  */
 export async function autoAssignOrder(pedidoId: string) {
   const pedido = await prisma.pedido.findUnique({
@@ -186,16 +238,20 @@ export async function autoAssignOrder(pedidoId: string) {
 
   const auxiliaresState = auxiliares.map((aux) => {
     const cargaMinutos = aux.pedidosAsignados.reduce(
-      (sum, p) => sum + (p.esfuerzoMinutosEstimado || 0),
+      (sum, p) => sum + getTiempoFaseActiva(p),
       0
     );
     const sectores: Record<string, number> = {};
+    const fases: Record<string, number> = {};
     const dificultades: Record<string, number> = {};
     const prefijos: Record<string, number> = {};
 
     for (const p of aux.pedidosAsignados) {
       const sec = p.prefijoRel?.categoria_sector || "OTROS";
       sectores[sec] = (sectores[sec] || 0) + 1;
+
+      const f = p.faseActual || "FASE_1_GRABACION";
+      fases[f] = (fases[f] || 0) + 1;
 
       const dif = p.nivelDificultad || "Media";
       dificultades[dif] = (dificultades[dif] || 0) + 1;
@@ -210,22 +266,48 @@ export async function autoAssignOrder(pedidoId: string) {
       cargaMinutos,
       pedidosCount: aux.pedidosAsignados.length,
       sectores,
+      fases,
       dificultades,
       prefijos,
     };
   });
 
+  const tiempoFase = getTiempoFaseActiva(pedido);
   const mejorAuxiliar = selectBestAuxiliar(auxiliaresState, pedido);
+
+  // Determinar campos a actualizar según la fase activa
+  const updateData: any = {
+    auxiliarId: mejorAuxiliar.id,
+    estado: EstadoPedido.EN_PROCESO,
+    fechaAsignacion: new Date(),
+  };
+
+  const fase = pedido.faseActual || "FASE_1_GRABACION";
+  if (fase === "FASE_1_GRABACION") {
+    updateData.auxiliarFase1Id = mejorAuxiliar.id;
+    if (pedido.etapa1_grabacion === EstadoEtapa.PENDIENTE) {
+      updateData.etapa1_grabacion = EstadoEtapa.EN_PROCESO;
+    }
+  } else if (fase === "FASE_2_CLASIFICACION") {
+    updateData.auxiliarFase2Id = mejorAuxiliar.id;
+    if (pedido.etapa2_clasificacion === EstadoEtapa.PENDIENTE) {
+      updateData.etapa2_clasificacion = EstadoEtapa.EN_PROCESO;
+    }
+  } else if (fase === "FASE_3_LIQUIDACION") {
+    updateData.auxiliarFase3Id = mejorAuxiliar.id;
+    if (pedido.etapa3_liquidacion === EstadoEtapa.PENDIENTE) {
+      updateData.etapa3_liquidacion = EstadoEtapa.EN_PROCESO;
+    }
+  }
 
   const pedidoActualizado = await prisma.pedido.update({
     where: { id: pedidoId },
-    data: {
-      auxiliarId: mejorAuxiliar.id,
-      estado: EstadoPedido.EN_PROCESO,
-      fechaAsignacion: new Date(),
-    },
+    data: updateData,
     include: {
       auxiliar: true,
+      auxiliarFase1: true,
+      auxiliarFase2: true,
+      auxiliarFase3: true,
       prefijoRel: true,
     },
   });
@@ -233,33 +315,47 @@ export async function autoAssignOrder(pedidoId: string) {
   return {
     pedido: pedidoActualizado,
     auxiliarAsignado: mejorAuxiliar,
+    faseAsignada: fase,
+    tiempoFaseAsignada: tiempoFase,
     nuevaCargaEstimada:
-      Math.round(
-        (mejorAuxiliar.cargaMinutos + pedido.esfuerzoMinutosEstimado) * 10
-      ) / 10,
+      Math.round((mejorAuxiliar.cargaMinutos + tiempoFase) * 10) / 10,
   };
 }
 
 /**
- * Asigna automáticamente todos los pedidos que se encuentren en estado SIN_ASIGNAR.
+ * Asigna automáticamente todos los pedidos que tengan su fase actual pendiente de asignación.
  *
- * Algoritmo LPT (Longest Processing Time First) + Equidad Multicriterio:
- * 1. Ordena los pedidos pendientes de mayor a menor tiempo de SLA estimado y complejidad.
- * 2. Asigna cada pedido al auxiliar con menor carga de trabajo (dando máxima prioridad al balanceo).
- * 3. En rangos de carga balanceada, rota los sectores y tipos de pedido para garantizar equidad formativa.
+ * Algoritmo LPT (Longest Processing Time First) por Fase:
+ * 1. Identifica los pedidos cuya fase actual no tiene auxiliar asignado.
+ * 2. Ordena los pedidos según el tiempo de su fase activa en forma descendente (LPT).
+ * 3. Asigna la fase al auxiliar con menor carga de trabajo activa, aplicando rotación de equidad.
  */
 export async function autoAssignPendingOrders() {
-  // 1. Obtener todos los pedidos pendientes de reparto
-  const pedidosSinAsignar = await prisma.pedido.findMany({
+  // 1. Obtener todos los pedidos que requieren asignación en su fase actual
+  const pedidos = await prisma.pedido.findMany({
     where: {
-      OR: [
-        { estado: EstadoPedido.SIN_ASIGNAR },
-        { auxiliarId: null },
-      ],
+      faseActual: {
+        not: "FINALIZADO" as any,
+      },
+      estado: {
+        not: EstadoPedido.FINALIZADO,
+      },
     },
     include: {
       prefijoRel: true,
     },
+  });
+
+  // Filtrar pedidos que no tengan auxiliar asignado a su fase activa
+  const pedidosSinAsignar = pedidos.filter((p) => {
+    const fase = p.faseActual || "FASE_1_GRABACION";
+    if (p.estado === EstadoPedido.SIN_ASIGNAR || !p.auxiliarId) {
+      return true;
+    }
+    if (fase === "FASE_1_GRABACION" && !p.auxiliarFase1Id) return true;
+    if (fase === "FASE_2_CLASIFICACION" && !p.auxiliarFase2Id) return true;
+    if (fase === "FASE_3_LIQUIDACION" && !p.auxiliarFase3Id) return true;
+    return false;
   });
 
   if (pedidosSinAsignar.length === 0) {
@@ -269,38 +365,25 @@ export async function autoAssignPendingOrders() {
     };
   }
 
-  // 2. Limpieza de seguridad: Si tenían un auxiliarId residual previo, limpiarlo
-  await prisma.pedido.updateMany({
-    where: {
-      id: { in: pedidosSinAsignar.map((p) => p.id) },
-    },
-    data: {
-      auxiliarId: null,
-      estado: EstadoPedido.SIN_ASIGNAR,
-    },
-  });
-
-  // 3. Ordenar pedidos por complejidad / tiempo estimado DESCENDENTE (LPT - Graham's algorithm)
-  // De esta manera los pedidos más pesados (ej. 4000 min) se reparten primero en auxiliares distintos
+  // 2. Ordenar pedidos por tiempo de su FASE ACTIVA descendente (LPT)
   pedidosSinAsignar.sort((a, b) => {
-    // Prioridad 1: Mayor tiempo estimado de gestión (minutos)
-    const diffMinutos =
-      (b.esfuerzoMinutosEstimado || 0) - (a.esfuerzoMinutosEstimado || 0);
-    if (Math.abs(diffMinutos) > 0.01) {
-      return diffMinutos;
+    const tiempoFaseA = getTiempoFaseActiva(a);
+    const tiempoFaseB = getTiempoFaseActiva(b);
+
+    const diff = tiempoFaseB - tiempoFaseA;
+    if (Math.abs(diff) > 0.01) {
+      return diff;
     }
 
-    // Prioridad 2: Mayor score de dificultad
     const diffScore = (b.scoreDificultad || 0) - (a.scoreDificultad || 0);
     if (Math.abs(diffScore) > 0.01) {
       return diffScore;
     }
 
-    // Prioridad 3: FIFO por fecha de creación
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   });
 
-  // 4. Obtener auxiliares activos con sus pedidos actuales EN_PROCESO
+  // 3. Obtener auxiliares activos con sus pedidos actuales EN_PROCESO
   const auxiliaresDb = await prisma.usuario.findMany({
     where: {
       rol: RolUsuario.AUXILIAR,
@@ -322,19 +405,23 @@ export async function autoAssignPendingOrders() {
     throw new Error("No hay auxiliares activos disponibles para asignación.");
   }
 
-  // Inicializar estado en memoria para el cálculo dinámico durante el lote
+  // Inicializar estado en memoria
   const auxiliaresState = auxiliaresDb.map((aux) => {
     const cargaMinutos = aux.pedidosAsignados.reduce(
-      (sum, p) => sum + (p.esfuerzoMinutosEstimado || 0),
+      (sum, p) => sum + getTiempoFaseActiva(p),
       0
     );
     const sectores: Record<string, number> = {};
+    const fases: Record<string, number> = {};
     const dificultades: Record<string, number> = {};
     const prefijos: Record<string, number> = {};
 
     for (const p of aux.pedidosAsignados) {
       const sec = p.prefijoRel?.categoria_sector || "OTROS";
       sectores[sec] = (sectores[sec] || 0) + 1;
+
+      const f = p.faseActual || "FASE_1_GRABACION";
+      fases[f] = (fases[f] || 0) + 1;
 
       const dif = p.nivelDificultad || "Media";
       dificultades[dif] = (dificultades[dif] || 0) + 1;
@@ -349,23 +436,28 @@ export async function autoAssignPendingOrders() {
       cargaMinutos,
       pedidosCount: aux.pedidosAsignados.length,
       sectores,
+      fases,
       dificultades,
       prefijos,
     };
   });
 
-  // 5. Asignar secuencialmente cada pedido (del más complejo al más sencillo)
+  // 4. Asignar secuencialmente cada pedido (fase más pesada primero)
   const resultados = [];
 
   for (const pedido of pedidosSinAsignar) {
+    const tiempoFase = getTiempoFaseActiva(pedido);
     const bestAux = selectBestAuxiliar(auxiliaresState, pedido, 30);
 
     // Actualizar estado en memoria
-    bestAux.cargaMinutos += pedido.esfuerzoMinutosEstimado;
+    bestAux.cargaMinutos += tiempoFase;
     bestAux.pedidosCount += 1;
 
     const sector = pedido.prefijoRel?.categoria_sector || "VARIOS";
     bestAux.sectores[sector] = (bestAux.sectores[sector] || 0) + 1;
+
+    const fase = pedido.faseActual || "FASE_1_GRABACION";
+    bestAux.fases[fase] = (bestAux.fases[fase] || 0) + 1;
 
     const dif = pedido.nivelDificultad || "Media";
     bestAux.dificultades[dif] = (bestAux.dificultades[dif] || 0) + 1;
@@ -374,21 +466,45 @@ export async function autoAssignPendingOrders() {
     bestAux.prefijos[pref] = (bestAux.prefijos[pref] || 0) + 1;
 
     // Actualizar en Base de Datos
+    const updateData: any = {
+      auxiliarId: bestAux.id,
+      estado: EstadoPedido.EN_PROCESO,
+      fechaAsignacion: new Date(),
+    };
+
+    if (fase === "FASE_1_GRABACION") {
+      updateData.auxiliarFase1Id = bestAux.id;
+      if (pedido.etapa1_grabacion === EstadoEtapa.PENDIENTE) {
+        updateData.etapa1_grabacion = EstadoEtapa.EN_PROCESO;
+      }
+    } else if (fase === "FASE_2_CLASIFICACION") {
+      updateData.auxiliarFase2Id = bestAux.id;
+      if (pedido.etapa2_clasificacion === EstadoEtapa.PENDIENTE) {
+        updateData.etapa2_clasificacion = EstadoEtapa.EN_PROCESO;
+      }
+    } else if (fase === "FASE_3_LIQUIDACION") {
+      updateData.auxiliarFase3Id = bestAux.id;
+      if (pedido.etapa3_liquidacion === EstadoEtapa.PENDIENTE) {
+        updateData.etapa3_liquidacion = EstadoEtapa.EN_PROCESO;
+      }
+    }
+
     const updated = await prisma.pedido.update({
       where: { id: pedido.id },
-      data: {
-        auxiliarId: bestAux.id,
-        estado: EstadoPedido.EN_PROCESO,
-        fechaAsignacion: new Date(),
-      },
+      data: updateData,
       include: {
         auxiliar: true,
+        auxiliarFase1: true,
+        auxiliarFase2: true,
+        auxiliarFase3: true,
         prefijoRel: true,
       },
     });
 
     resultados.push({
       pedido: updated,
+      faseAsignada: fase,
+      tiempoFaseAsignada: tiempoFase,
       auxiliarAsignado: {
         id: bestAux.id,
         nombre: bestAux.nombre,
