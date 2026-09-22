@@ -40,7 +40,13 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { prefijoId, consecutivo, autoAssign } = body;
+    const {
+      prefijoId,
+      consecutivo,
+      autoAssign,
+      lugar_nacionalizacion,
+      via_transporte,
+    } = body;
 
     if (!prefijoId || !consecutivo) {
       return NextResponse.json(
@@ -76,10 +82,16 @@ export async function POST(request: Request) {
       );
     }
 
-    // Calcular dificultad y SLA
+    // Tomar aduana y vía seleccionadas (o por defecto las del prefijo)
+    const finalAduana = lugar_nacionalizacion || prefijo.lugar_nacionalizacion;
+    const finalVia = via_transporte || prefijo.via_transporte;
+
+    // Calcular dificultad y SLA específicos para este despacho
     const diff = calculateDifficultyScore({
       ...prefijo,
-      tipo_mercancia: prefijo.tipoMercancia
+      lugar_nacionalizacion: finalAduana,
+      via_transporte: finalVia,
+      tipo_mercancia: prefijo.tipoMercancia,
     } as any);
     const sla = calculateEstimatedTimeMinutes(prefijo);
 
@@ -89,6 +101,8 @@ export async function POST(request: Request) {
         prefijoId: prefijo.id,
         consecutivo: formattedConsecutivo,
         codigoCompleto,
+        lugar_nacionalizacion: finalAduana,
+        via_transporte: finalVia,
         scoreDificultad: diff.score,
         nivelDificultad: diff.nivel,
         esfuerzoMinutosEstimado: sla.tiempoTotalMinutos,

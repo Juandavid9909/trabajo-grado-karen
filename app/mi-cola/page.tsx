@@ -381,7 +381,13 @@ export default function MiColaPage() {
                     <span className="text-slate-600">
                       Aduana:{" "}
                       <strong className="text-slate-900 font-bold">
-                        {pedido.prefijoRel?.lugar_nacionalizacion}
+                        {pedido.lugar_nacionalizacion || pedido.prefijoRel?.lugar_nacionalizacion}
+                      </strong>
+                    </span>
+                    <span className="text-slate-600">
+                      Vía:{" "}
+                      <strong className="text-slate-900 font-bold">
+                        {pedido.via_transporte || pedido.prefijoRel?.via_transporte}
                       </strong>
                     </span>
                   </div>

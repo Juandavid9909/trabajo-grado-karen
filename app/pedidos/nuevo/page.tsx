@@ -28,6 +28,8 @@ export default function NuevoPedidoPage() {
   const [selectedPrefijoId, setSelectedPrefijoId] = useState<string>("");
   const [consecutivo, setConsecutivo] = useState<string>("");
   const [autoAssign, setAutoAssign] = useState<boolean>(true);
+  const [customAduana, setCustomAduana] = useState<string>("");
+  const [customVia, setCustomVia] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<any | null>(null);
@@ -55,17 +57,30 @@ export default function NuevoPedidoPage() {
 
   const currentPrefijo = prefijos.find((p) => p.id === selectedPrefijoId);
 
-  // Cálculos en tiempo real
+  // Sincronizar aduana y vía con los valores predeterminados del prefijo seleccionado
+  useEffect(() => {
+    if (currentPrefijo) {
+      setCustomAduana(currentPrefijo.lugar_nacionalizacion);
+      setCustomVia(currentPrefijo.via_transporte);
+    }
+  }, [selectedPrefijoId, currentPrefijo]);
+
+  // Cálculos en tiempo real basados en la aduana y vía seleccionadas dinámicamente
   let difficulty: DifficultyResult | null = null;
   let sla: SlaResult | null = null;
 
   if (currentPrefijo) {
+    const activeAduana = customAduana || currentPrefijo.lugar_nacionalizacion;
+    const activeVia = customVia || currentPrefijo.via_transporte;
+
     const prefijoForCalc = {
       ...currentPrefijo,
-      tipo_mercancia: currentPrefijo.tipoMercancia
+      lugar_nacionalizacion: activeAduana,
+      via_transporte: activeVia,
+      tipo_mercancia: currentPrefijo.tipoMercancia,
     };
     difficulty = calculateDifficultyScore(prefijoForCalc as any);
-    sla = calculateEstimatedTimeMinutes(currentPrefijo as any);
+    sla = calculateEstimatedTimeMinutes(prefijoForCalc as any);
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -87,6 +102,8 @@ export default function NuevoPedidoPage() {
           prefijoId: selectedPrefijoId,
           consecutivo: consecutivo.trim(),
           autoAssign,
+          lugar_nacionalizacion: customAduana || currentPrefijo?.lugar_nacionalizacion,
+          via_transporte: customVia || currentPrefijo?.via_transporte,
         }),
       });
 
@@ -300,27 +317,94 @@ export default function NuevoPedidoPage() {
 
           {/* Tarjeta de Atributos Logísticos */}
           {currentPrefijo && (
-            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs space-y-3">
-              <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                <Ship className="w-4 h-4 text-indigo-600" />
-                Perfil Logístico del Prefijo
-              </h3>
-              <div className="grid grid-cols-2 gap-3 text-slate-600">
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                  <Ship className="w-4 h-4 text-indigo-600" />
+                  Perfil Logístico del Despacho
+                </h3>
+                {(customAduana !== currentPrefijo.lugar_nacionalizacion ||
+                  customVia !== currentPrefijo.via_transporte) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomAduana(currentPrefijo.lugar_nacionalizacion);
+                      setCustomVia(currentPrefijo.via_transporte);
+                    }}
+                    className="text-[10px] text-indigo-600 hover:text-indigo-800 font-semibold underline cursor-pointer"
+                  >
+                    Restablecer
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Puedes ajustar la aduana o vía para este despacho si difiere de lo habitual. La dificultad y el SLA se recalcularán al instante.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-600">
+                {/* Sector (Informativo) */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-500 block uppercase font-medium">Sector</span>
                   <span className="text-slate-900 font-bold">{currentPrefijo.categoria_sector}</span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Vía</span>
-                  <span className="text-slate-900 font-bold">{currentPrefijo.via_transporte}</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block uppercase font-medium">Aduana</span>
-                  <span className="text-slate-900 font-bold">{currentPrefijo.lugar_nacionalizacion}</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+
+                {/* Ítems Promedio (Informativo) */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-500 block uppercase font-medium">Ítems Promedio</span>
                   <span className="text-slate-900 font-bold">{currentPrefijo.items_promedio} líneas</span>
+                </div>
+
+                {/* Aduana / Lugar Nacionalización (Editable) */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 focus-within:border-indigo-400 focus-within:bg-white transition-colors">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="customAduanaSelect" className="text-[10px] text-slate-600 uppercase font-semibold flex items-center gap-1 cursor-pointer">
+                      <MapPin className="w-3 h-3 text-indigo-600" />
+                      Aduana (Factor 4)
+                    </label>
+                    {customAduana !== currentPrefijo.lugar_nacionalizacion && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                        Ajustado
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    id="customAduanaSelect"
+                    value={customAduana}
+                    onChange={(e) => setCustomAduana(e.target.value)}
+                    className="w-full h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                  >
+                    <option value="CARTAGENA">CARTAGENA (5 pts)</option>
+                    <option value="BUENAVENTURA">BUENAVENTURA (4 pts)</option>
+                    <option value="BOGOTA">BOGOTA (2 pts)</option>
+                    <option value="CALI">CALI (1 pto)</option>
+                  </select>
+                </div>
+
+                {/* Vía de Transporte (Editable) */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 focus-within:border-indigo-400 focus-within:bg-white transition-colors">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="customViaSelect" className="text-[10px] text-slate-600 uppercase font-semibold flex items-center gap-1 cursor-pointer">
+                      <Ship className="w-3 h-3 text-blue-600" />
+                      Vía de Transporte
+                    </label>
+                    {customVia !== currentPrefijo.via_transporte && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                        Ajustado
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    id="customViaSelect"
+                    value={customVia}
+                    onChange={(e) => setCustomVia(e.target.value)}
+                    className="w-full h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                  >
+                    <option value="AEREA">AEREA</option>
+                    <option value="MARITIMA">MARITIMA</option>
+                    <option value="CABOTAJE">CABOTAJE</option>
+                    <option value="AEREA_MARITIMA">AEREA_MARITIMA</option>
+                  </select>
                 </div>
               </div>
             </div>

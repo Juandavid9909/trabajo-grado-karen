@@ -103,6 +103,10 @@ model Pedido {
   consecutivo    String // ej. "00124"
   codigoCompleto String                 @unique // ej. "PDS-00124"
 
+  // Logística específica del embarque (permite sobrescribir la del prefijo)
+  lugar_nacionalizacion LugarNacionalizacion?
+  via_transporte        ViaTransporte?
+
   // Resultados Calculados de Complejidad y SLA
   scoreDificultad         Float // Puntaje calculado (0.70 - 5.00)
   nivelDificultad         String // "Muy Baja", "Baja", "Media", "Alta", "Muy Alta"
