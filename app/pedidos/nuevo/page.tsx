@@ -19,6 +19,7 @@ import {
   Flame,
   ArrowRight,
   Info,
+  Boxes,
 } from "lucide-react";
 
 export default function NuevoPedidoPage() {
@@ -27,7 +28,6 @@ export default function NuevoPedidoPage() {
   const [loadingPrefijos, setLoadingPrefijos] = useState(true);
   const [selectedPrefijoId, setSelectedPrefijoId] = useState<string>("");
   const [consecutivo, setConsecutivo] = useState<string>("");
-  const [autoAssign, setAutoAssign] = useState<boolean>(true);
   const [customAduana, setCustomAduana] = useState<string>("");
   const [customVia, setCustomVia] = useState<string>("");
   const [customItems, setCustomItems] = useState<number | "">("");
@@ -107,7 +107,7 @@ export default function NuevoPedidoPage() {
         body: JSON.stringify({
           prefijoId: selectedPrefijoId,
           consecutivo: consecutivo.trim(),
-          autoAssign,
+          autoAssign: false, // Los pedidos siempre ingresan como Sin Asignar
           lugar_nacionalizacion: customAduana || currentPrefijo?.lugar_nacionalizacion,
           via_transporte: customVia || currentPrefijo?.via_transporte,
           cantidadItems: activeItems,
@@ -178,32 +178,29 @@ export default function NuevoPedidoPage() {
                 Código Completo:{" "}
                 <span className="font-mono font-bold text-emerald-950">
                   {successData.pedido?.codigoCompleto}
+                </span>{" "}
+                • Estado:{" "}
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                  Sin Asignar
                 </span>
-                {successData.assignedTo && (
-                  <>
-                    {" "}
-                    • Asignado a:{" "}
-                    <span className="font-bold underline decoration-emerald-500">
-                      {successData.assignedTo.nombre}
-                    </span>{" "}
-                    (Nueva carga: {successData.assignedTo.cargaMinutosActual} min)
-                  </>
-                )}
+              </p>
+              <p className="text-xs text-emerald-700 mt-0.5">
+                El pedido quedó en la bandeja de pendientes, listo para ser asignado en Reparto de Carga.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => router.push("/dashboard/reparto")}
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
-              Ver en Reparto <ArrowRight className="w-3.5 h-3.5" />
+              Ir a Reparto de Carga <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
-              onClick={() => router.push("/mi-cola")}
-              className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors border border-slate-300"
+              onClick={() => setSuccessData(null)}
+              className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors border border-slate-300 cursor-pointer"
             >
-              Ir a Cola Operativa
+              Registrar Otro
             </button>
           </div>
         </div>
@@ -286,22 +283,19 @@ export default function NuevoPedidoPage() {
                 </p>
               </div>
 
-              {/* Checkbox de Reparto Automático */}
-              <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  id="autoAssign"
-                  checked={autoAssign}
-                  onChange={(e) => setAutoAssign(e.target.checked)}
-                  className="w-4 h-4 mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                <label htmlFor="autoAssign" className="text-xs text-slate-700 cursor-pointer">
-                  <span className="font-bold text-indigo-900 block mb-0.5">
-                    Reparto Inteligente Inmediato (Greedy)
+              {/* Información de Asignación */}
+              <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-3">
+                <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-slate-700 space-y-1">
+                  <span className="font-bold text-amber-950 block">
+                    Estado inicial: Pedido Sin Asignar
                   </span>
-                  Asignar automáticamente al auxiliar operativo con menor carga
-                  acumulada en su cola de trabajo.
-                </label>
+                  <p className="text-slate-600 leading-relaxed">
+                    El pedido se guardará sin asignar a ningún auxiliar. Podrás distribuirlo cuando decidas desde el módulo{" "}
+                    <span className="font-semibold text-slate-900">Reparto de Carga</span> haciendo clic en{" "}
+                    <span className="font-semibold text-indigo-700">«Repartir Todos los Pendientes»</span>.
+                  </p>
+                </div>
               </div>
 
               {/* Botón de Envío */}

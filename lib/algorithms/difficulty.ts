@@ -19,7 +19,7 @@ export interface CaracterizacionInput {
 export function calculateDifficultyScore(
   prefijoData: CaracterizacionInput
 ): DifficultyResult {
-  // Factor 1: Volumen de ítems Promedio (Peso: 40%)
+  // Factor 1: Volumen de ítems Promedio (Peso: 35%)
   // Escala de 5 niveles:
   // - < 20 ítems: 1 punto (Bajo volumen)
   // - 20 a 80 ítems: 2 puntos (Volumen moderado)
@@ -42,23 +42,23 @@ export function calculateDifficultyScore(
     f1Points = 2;
     f1Detalle = "20 - 80 ítems (Volumen moderado)";
   }
-  const f1Weighted = f1Points * 0.40;
+  const f1Weighted = f1Points * 0.35;
 
-  // Factor 2: Trámites Legales / VUCE (Peso: 20%)
+  // Factor 2: Trámites Legales / VUCE (Peso: 15%)
   const requiereVuce = Boolean(prefijoData.requiere_registro_importacion);
   const f2Points = requiereVuce ? 5 : 0;
   const f2Detalle = requiereVuce
     ? "Requiere Registro de Importación (VUCE / Licencias)"
     : "No requiere Registro de Importación";
-  const f2Weighted = f2Points * 0.20;
+  const f2Weighted = f2Points * 0.15;
 
-  // Factor 3: TLC y Criterio de Origen (Peso: 10%)
+  // Factor 3: TLC y Criterio de Origen (Peso: 15%)
   const requiereTlc = Boolean(prefijoData.requiere_criterio_origen);
   const f3Points = requiereTlc ? 5 : 0;
   const f3Detalle = requiereTlc
     ? "Aplica Criterio de Origen / Certificado TLC"
     : "Sin Criterio de Origen";
-  const f3Weighted = f3Points * 0.10;
+  const f3Weighted = f3Points * 0.15;
 
   // Factor 4: Lugar de Nacionalización / Aduana (Peso: 10%)
   let f4Points = 1;
@@ -76,12 +76,12 @@ export function calculateDifficultyScore(
   }
   const f4Weighted = f4Points * 0.10;
 
-  // Factor 5: Tipo de Mercancía Dinámico (Peso: 20%)
+  // Factor 5: Tipo de Mercancía Dinámico (Peso: 25%)
   const f5Points = prefijoData.tipo_mercancia.puntos;
   const f5Detalle = prefijoData.tipo_mercancia.detalle || "Clasificación basada en parámetros dinámicos";
   const tipo = prefijoData.tipo_mercancia.nombre;
 
-  const f5Weighted = f5Points * 0.20;
+  const f5Weighted = f5Points * 0.25;
 
   // Cálculo total
   const rawScore = f1Weighted + f2Weighted + f3Weighted + f4Weighted + f5Weighted;
