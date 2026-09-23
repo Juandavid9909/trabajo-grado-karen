@@ -33,16 +33,13 @@ export default function MiColaPage() {
       const auxData = await auxRes.json();
       setAuxiliares(Array.isArray(auxData) ? auxData : []);
 
-      const activeId = targetId || selectedAuxiliarId || (auxData.length > 0 ? auxData[0].id : "");
-      if (activeId && !selectedAuxiliarId) {
-        setSelectedAuxiliarId(activeId);
-      }
+      const activeId = targetId !== undefined ? targetId : (selectedAuxiliarId || "ALL");
+      setSelectedAuxiliarId(activeId);
 
-      if (activeId) {
-        const pedRes = await fetch(`/api/pedidos?auxiliarId=${activeId}`);
-        const pedData = await pedRes.json();
-        setPedidos(Array.isArray(pedData) ? pedData : []);
-      }
+      const url = activeId === "ALL" ? "/api/pedidos" : `/api/pedidos?auxiliarId=${activeId}`;
+      const pedRes = await fetch(url);
+      const pedData = await pedRes.json();
+      setPedidos(Array.isArray(pedData) ? pedData : []);
     } catch (err) {
       console.error("Error al cargar cola de trabajo:", err);
     } finally {
@@ -58,7 +55,8 @@ export default function MiColaPage() {
     setSelectedAuxiliarId(id);
     try {
       setLoading(true);
-      const pedRes = await fetch(`/api/pedidos?auxiliarId=${id}`);
+      const url = id === "ALL" ? "/api/pedidos" : `/api/pedidos?auxiliarId=${id}`;
+      const pedRes = await fetch(url);
       const pedData = await pedRes.json();
       setPedidos(Array.isArray(pedData) ? pedData : []);
     } catch (err) {
@@ -171,7 +169,7 @@ export default function MiColaPage() {
     (p) => p.estado === EstadoPedido.FINALIZADO
   );
   const cargaPendienteMinutos = pedidosActivos.reduce((acc, p) => {
-    if (p.auxiliarId === selectedAuxiliarId) {
+    if (selectedAuxiliarId === "ALL" || p.auxiliarId === selectedAuxiliarId) {
       return acc + getTiempoFaseActiva(p);
     }
     return acc;
@@ -239,10 +237,14 @@ export default function MiColaPage() {
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Panel de Trabajo del Auxiliar Operativo
+              {selectedAuxiliar
+                ? `Cola de Trabajo: ${selectedAuxiliar.nombre}`
+                : "Cola de Trabajo: Todos los Auxiliares"}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Seguimiento secuencial de las 3 etapas consecutivas por pedido.
+              {selectedAuxiliar
+                ? `Seguimiento de pedidos y avance de fases asignadas a ${selectedAuxiliar.nombre}.`
+                : "Visualización global de asignaciones y progreso de fases de todo el equipo operativo."}
             </p>
           </div>
         </div>
@@ -259,18 +261,23 @@ export default function MiColaPage() {
               onChange={(e) => handleAuxiliarChange(e.target.value)}
               className="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer"
             >
-              {auxiliares.map((aux) => (
-                <option key={aux.id} value={aux.id} className="text-slate-900">
-                  {aux.nombre}
-                </option>
-              ))}
+              <option value="ALL" className="text-slate-900 font-bold">
+                👥 Todos los Auxiliares (Vista Global)
+              </option>
+              <optgroup label="Auxiliares Individuales">
+                {auxiliares.map((aux) => (
+                  <option key={aux.id} value={aux.id} className="text-slate-900">
+                    {aux.nombre}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
 
           <button
             onClick={() => fetchAuxiliaresAndOrders()}
             disabled={loading}
-            className="p-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
+            className="p-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
             title="Recargar cola"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -278,52 +285,84 @@ export default function MiColaPage() {
         </div>
       </div>
 
-      {/* Resumen del Auxiliar Seleccionado */}
-      {selectedAuxiliar && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-              Pedidos en Cola Activa
-            </span>
-            <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-indigo-700">
-                {pedidosActivos.length}
-              </span>
-              <span className="text-xs text-slate-500 font-medium">
-                pendientes por liquidar
-              </span>
-            </div>
-          </div>
+      {/* Selector Rápido de Auxiliares (Botones Pill) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <span className="text-xs font-semibold text-slate-500 mr-1 flex items-center gap-1 shrink-0">
+          <User className="w-3.5 h-3.5 text-indigo-600" />
+          Ver cola de:
+        </span>
+        <button
+          onClick={() => handleAuxiliarChange("ALL")}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+            selectedAuxiliarId === "ALL"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
+          }`}
+        >
+          👥 Todos los Auxiliares ({pedidos.length})
+        </button>
+        {auxiliares.map((aux) => {
+          const isSelected = selectedAuxiliarId === aux.id;
+          return (
+            <button
+              key={aux.id}
+              onClick={() => handleAuxiliarChange(aux.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                isSelected
+                  ? "bg-indigo-600 text-white font-bold shadow-xs"
+                  : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              {aux.nombre}
+            </button>
+          );
+        })}
+      </div>
 
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-              Tiempo Pendiente de Gestión
+      {/* Resumen del Auxiliar Seleccionado o Global */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+            {selectedAuxiliar ? `Pedidos Activos (${selectedAuxiliar.nombre})` : "Pedidos Activos (Equipo)"}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-indigo-700">
+              {pedidosActivos.length}
             </span>
-            <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-blue-700">
-                {cargaPendienteMinutos}
-              </span>
-              <span className="text-xs text-slate-500 font-medium">
-                min (~{(cargaPendienteMinutos / 60).toFixed(1)} hrs de {selectedAuxiliar.capacidad_diaria}m)
-              </span>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-              Pedidos Finalizados Hoy
+            <span className="text-xs text-slate-500 font-medium">
+              pendientes por liquidar
             </span>
-            <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-black text-emerald-700">
-                {pedidosFinalizados.length}
-              </span>
-              <span className="text-xs text-slate-500 font-medium">
-                completaron las 3 etapas
-              </span>
-            </div>
           </div>
         </div>
-      )}
+
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+            {selectedAuxiliar ? `Tiempo Pendiente (${selectedAuxiliar.nombre})` : "Tiempo Pendiente Global"}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-blue-700">
+              {cargaPendienteMinutos}
+            </span>
+            <span className="text-xs text-slate-500 font-medium">
+              min (~{(cargaPendienteMinutos / 60).toFixed(1)} hrs {selectedAuxiliar ? `de ${selectedAuxiliar.capacidad_diaria}m` : `en ${auxiliares.length} auxiliares`})
+            </span>
+          </div>
+        </div>
+
+        <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+            {selectedAuxiliar ? `Finalizados Hoy (${selectedAuxiliar.nombre})` : "Finalizados Hoy (Equipo)"}
+          </span>
+          <div className="flex items-baseline gap-2 mt-2">
+            <span className="text-3xl font-black text-emerald-700">
+              {pedidosFinalizados.length}
+            </span>
+            <span className="text-xs text-slate-500 font-medium">
+              completaron las 3 etapas
+            </span>
+          </div>
+        </div>
+      </div>
 
       {/* Barra de Filtro de Estado */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -376,7 +415,9 @@ export default function MiColaPage() {
           <Sparkles className="w-10 h-10 text-slate-400 mx-auto mb-3" />
           <p className="text-slate-800 font-bold">
             {statusFilter === "ACTIVOS"
-              ? "¡No tienes pedidos pendientes en tu cola de trabajo!"
+              ? selectedAuxiliarId === "ALL"
+                ? "¡No hay pedidos pendientes en la cola general del equipo!"
+                : "¡No tienes pedidos pendientes en tu cola de trabajo!"
               : "No se encontraron pedidos con este filtro."}
           </p>
           <p className="text-xs text-slate-500 mt-1">
@@ -423,6 +464,18 @@ export default function MiColaPage() {
                     {isCompleted && (
                       <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3" /> Finalizado
+                      </span>
+                    )}
+                    {/* Badge del Operador Asignado a la Fase Activa */}
+                    {pedido.auxiliar ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold text-xs shadow-2xs">
+                        <User className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Operador: <strong className="text-indigo-950 font-black">{pedido.auxiliar.nombre}</strong></span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold text-xs">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Sin Asignar</span>
                       </span>
                     )}
                   </div>
