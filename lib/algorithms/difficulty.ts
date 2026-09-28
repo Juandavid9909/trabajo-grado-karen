@@ -1,148 +1,54 @@
-import {
-  DifficultyResult,
-  NivelDificultad,
-  LugarNacionalizacion,
-} from "../types";
+import { CaracterizacionPrefijo, TipoMercancia } from "@prisma/client";
 
-export interface CaracterizacionInput {
-  items_promedio: number;
-  requiere_registro_importacion: boolean;
-  requiere_criterio_origen: boolean;
-  lugar_nacionalizacion: LugarNacionalizacion | string;
-  tipo_mercancia: {
-    nombre: string;
-    puntos: number;
-    detalle?: string | null;
-  };
-}
+export type PrefijoConTipo = CaracterizacionPrefijo & {
+  tipoMercancia?: TipoMercancia; // Permite evaluación dinámica si se incluye
+};
 
 export function calculateDifficultyScore(
-  prefijoData: CaracterizacionInput
-): DifficultyResult {
-  // Factor 1: Volumen de ítems Promedio (Peso: 35%)
-  // Escala de 5 niveles:
-  // - < 20 ítems: 1 punto (Bajo volumen)
-  // - 20 a 80 ítems: 2 puntos (Volumen moderado)
-  // - 81 a 300 ítems: 3 puntos (Volumen medio-alto)
-  // - 301 a 800 ítems: 4 puntos (Volumen muy alto)
-  // - 801 ítems en adelante: 5 puntos (Volumen extremo)
-  const items = Number(prefijoData.items_promedio) || 0;
-  let f1Points = 1;
-  let f1Detalle = "< 20 ítems (Bajo volumen)";
-  if (items > 800) {
-    f1Points = 5;
-    f1Detalle = "≥ 801 ítems (Volumen extremo)";
-  } else if (items > 300) {
-    f1Points = 4;
-    f1Detalle = "301 - 800 ítems (Volumen muy alto)";
-  } else if (items > 80) {
-    f1Points = 3;
-    f1Detalle = "81 - 300 ítems (Volumen medio-alto)";
-  } else if (items >= 20) {
-    f1Points = 2;
-    f1Detalle = "20 - 80 ítems (Volumen moderado)";
-  }
-  const f1Weighted = f1Points * 0.35;
+  prefijoData: PrefijoConTipo,
+  cantidadItems?: number | null
+): { score: number; nivel: string } {
+  const items = cantidadItems || prefijoData.items_promedio;
+  
+  // Factor 1: Volumen de Ítems (35%)
+  let P1 = 0.0;
+  if (items < 20) P1 = 1.0;
+  else if (items >= 20 && items <= 80) P1 = 2.0;
+  else if (items >= 81 && items <= 300) P1 = 3.0;
+  else if (items >= 301 && items <= 800) P1 = 4.0;
+  else P1 = 5.0;
 
-  // Factor 2: Trámites Legales / VUCE (Peso: 15%)
-  const requiereVuce = Boolean(prefijoData.requiere_registro_importacion);
-  const f2Points = requiereVuce ? 1 : 0;
-  const f2Detalle = requiereVuce
-    ? "Requiere Registro de Importación (VUCE / Licencias)"
-    : "No requiere Registro de Importación";
-  const f2Weighted = f2Points * 0.15;
+  // Factor 2: Trámites VUCE (15%)
+  const P2 = prefijoData.requiere_registro_importacion ? 1.0 : 0.0;
 
-  // Factor 3: TLC y Criterio de Origen (Peso: 15%)
-  const requiereTlc = Boolean(prefijoData.requiere_criterio_origen);
-  const f3Points = requiereTlc ? 1 : 0;
-  const f3Detalle = requiereTlc
-    ? "Aplica Criterio de Origen / Certificado TLC"
-    : "Sin Criterio de Origen";
-  const f3Weighted = f3Points * 0.15;
+  // Factor 3: TLC / Criterio de Origen (15%)
+  const P3 = prefijoData.requiere_criterio_origen ? 1.0 : 0.0;
 
-  // Factor 4: Lugar de Nacionalización / Aduana (Peso: 10%)
-  let f4Points = 1;
-  let f4Detalle = "Aduana de Cali (Agilidad estándar)";
-  const aduana = String(prefijoData.lugar_nacionalizacion).toUpperCase();
-  if (aduana === LugarNacionalizacion.CARTAGENA || aduana === "CARTAGENA") {
-    f4Points = 5;
-    f4Detalle = "Aduana de Cartagena (Alta inspección y aforo)";
-  } else if (aduana === LugarNacionalizacion.BUENAVENTURA || aduana === "BUENAVENTURA") {
-    f4Points = 4;
-    f4Detalle = "Aduana de Buenaventura (Tránsito portuario complejo)";
-  } else if (aduana === LugarNacionalizacion.BOGOTA || aduana === "BOGOTA") {
-    f4Points = 2;
-    f4Detalle = "Aduana de Bogotá (Operación aérea central)";
-  }
-  const f4Weighted = f4Points * 0.10;
-
-  // Factor 5: Tipo de Mercancía Dinámico (Peso: 25%)
-  const f5Points = prefijoData.tipo_mercancia.puntos;
-  const f5Detalle = prefijoData.tipo_mercancia.detalle || "Clasificación basada en parámetros dinámicos";
-  const tipo = prefijoData.tipo_mercancia.nombre;
-
-  const f5Weighted = f5Points * 0.25;
-
-  // Cálculo total
-  const rawScore = f1Weighted + f2Weighted + f3Weighted + f4Weighted + f5Weighted;
-  const score = Math.round(rawScore * 100) / 100;
-
-  // Clasificación Final por Rango
-  let nivel: NivelDificultad = "Muy Baja";
-  if (score >= 4.5) {
-    nivel = "Muy Alta";
-  } else if (score >= 3.5) {
-    nivel = "Alta";
-  } else if (score >= 2.5) {
-    nivel = "Media";
-  } else if (score >= 1.5) {
-    nivel = "Baja";
+  // Factor 4: Aduana de Ingreso (10%)
+  let P4 = 1.0;
+  switch (prefijoData.lugar_nacionalizacion) {
+    case "CARTAGENA": P4 = 5.0; break;
+    case "BUENAVENTURA": P4 = 4.0; break;
+    case "BOGOTA": P4 = 2.0; break;
+    case "CALI": P4 = 1.0; break;
   }
 
-  return {
-    score,
-    nivel,
-    factors: {
-      f1_volumen: {
-        nombre: "Volumen de ítems",
-        pesoPorcentaje: 35,
-        valorOriginal: items,
-        puntosAsignados: f1Points,
-        puntosPonderados: Math.round(f1Weighted * 100) / 100,
-        detalle: f1Detalle,
-      },
-      f2_vuce: {
-        nombre: "Trámites Legales / VUCE",
-        pesoPorcentaje: 15,
-        valorOriginal: requiereVuce,
-        puntosAsignados: f2Points,
-        puntosPonderados: Math.round(f2Weighted * 100) / 100,
-        detalle: f2Detalle,
-      },
-      f3_tlc: {
-        nombre: "TLC y Criterio de Origen",
-        pesoPorcentaje: 15,
-        valorOriginal: requiereTlc,
-        puntosAsignados: f3Points,
-        puntosPonderados: Math.round(f3Weighted * 100) / 100,
-        detalle: f3Detalle,
-      },
-      f4_aduana: {
-        nombre: "Lugar de Nacionalización / Aduana",
-        pesoPorcentaje: 10,
-        valorOriginal: aduana,
-        puntosAsignados: f4Points,
-        puntosPonderados: Math.round(f4Weighted * 100) / 100,
-        detalle: f4Detalle,
-      },
-      f5_tipoMercancia: {
-        nombre: "Tipo de Mercancía",
-        pesoPorcentaje: 25,
-        valorOriginal: tipo,
-        puntosAsignados: f5Points,
-        puntosPonderados: Math.round(f5Weighted * 100) / 100,
-        detalle: f5Detalle,
-      },
-    },
+  // Factor 5: Merceología (25%)
+  // Tomado dinámicamente de la base de datos (puntos de TipoMercancia)
+  // Si por alguna razón no viene incluido el objeto, asumimos 1 punto por defecto.
+  const P5 = prefijoData.tipoMercancia?.puntos || 1.0;
+
+  // Ecuación final
+  const score = (P1 * 0.35) + (P2 * 0.15) + (P3 * 0.15) + (P4 * 0.10) + (P5 * 0.25);
+  
+  let nivel = "Muy Baja";
+  if (score >= 4.50) nivel = "Muy Alta";
+  else if (score >= 3.50) nivel = "Alta";
+  else if (score >= 2.50) nivel = "Media";
+  else if (score >= 1.50) nivel = "Baja";
+
+  return { 
+    score: parseFloat(score.toFixed(2)), 
+    nivel 
   };
 }

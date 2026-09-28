@@ -86,6 +86,7 @@ model CaracterizacionPrefijo {
   tiempo_fijo_tramites_min          Float @default(0.0) // Tiempo fijo si requiere VUCE/TLC
 
   pedidos   Pedido[]
+  tiemposAuxiliares TiempoAuxiliarPrefijo[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -99,6 +100,7 @@ model Usuario {
   capacidad_diaria Float      @default(480) // Capacidad en minutos laborales por día (8 hrs = 480 min)
 
   pedidosAsignados Pedido[] @relation("AuxiliarPedidos")
+  tiemposPrefijo   TiempoAuxiliarPrefijo[]
   pedidosFase1     Pedido[] @relation("AuxiliarFase1")
   pedidosFase2     Pedido[] @relation("AuxiliarFase2")
   pedidosFase3     Pedido[] @relation("AuxiliarFase3")
@@ -155,4 +157,22 @@ model Pedido {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+
+model TiempoAuxiliarPrefijo {
+  id                            String                 @id @default(uuid())
+  usuarioId                     String
+  usuario                       Usuario                @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  prefijoId                     String
+  prefijo                       CaracterizacionPrefijo @relation(fields: [prefijoId], references: [id], onDelete: Cascade)
+  
+  tiempo_grabacion_min_per_item     Float
+  tiempo_clasificacion_min_per_item Float
+  tiempo_liquidacion_min_per_item   Float
+
+  createdAt                     DateTime               @default(now())
+  updatedAt                     DateTime               @updatedAt
+
+  @@unique([usuarioId, prefijoId])
 }

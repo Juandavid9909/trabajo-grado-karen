@@ -1,43 +1,35 @@
-import { SlaResult } from "../types";
+import { CaracterizacionPrefijo, TiempoAuxiliarPrefijo } from "@prisma/client";
 
-export interface SlaInput {
-  items_promedio: number;
-  tiempo_grabacion_min_per_item?: number;
-  tiempo_clasificacion_min_per_item?: number;
-  tiempo_liquidacion_min_per_item?: number;
-  tiempo_fijo_tramites_min?: number;
-  requiere_registro_importacion: boolean;
-}
+export function calculateSLA(
+  prefijoData: CaracterizacionPrefijo,
+  tiempoAuxiliar?: TiempoAuxiliarPrefijo | null,
+  cantidadItems?: number | null
+): {
+  fase1_min: number;
+  fase2_min: number;
+  fase3_min: number;
+  total_min: number;
+} {
+  const items = cantidadItems || prefijoData.items_promedio;
 
-export function calculateEstimatedTimeMinutes(data: SlaInput): SlaResult {
-  const items = Math.max(0, Number(data.items_promedio) || 0);
-  const grabacionUnit = typeof data.tiempo_grabacion_min_per_item === "number" ? data.tiempo_grabacion_min_per_item : 1.5;
-  const clasificacionUnit = typeof data.tiempo_clasificacion_min_per_item === "number" ? data.tiempo_clasificacion_min_per_item : 3.0;
-  const liquidacionUnit = typeof data.tiempo_liquidacion_min_per_item === "number" ? data.tiempo_liquidacion_min_per_item : 1.0;
+  // Si hay tiempos del auxiliar, usarlos. Si no, usar los de la tabla master.
+  const t_grabacion = tiempoAuxiliar ? tiempoAuxiliar.tiempo_grabacion_min_per_item : prefijoData.tiempo_grabacion_min_per_item;
+  const t_clasificacion = tiempoAuxiliar ? tiempoAuxiliar.tiempo_clasificacion_min_per_item : prefijoData.tiempo_clasificacion_min_per_item;
+  const t_liquidacion = tiempoAuxiliar ? tiempoAuxiliar.tiempo_liquidacion_min_per_item : prefijoData.tiempo_liquidacion_min_per_item;
+
+  const tFase1 = items * t_grabacion;
+  const tFase2 = items * t_clasificacion;
   
-  // Trámites fijos: si requiere registro de importación (VUCE) suma 30 minutos fijos
-  const vuceExtra = data.requiere_registro_importacion ? 30.0 : 0.0;
-  const tiempoFijoConfigurado = Number(data.tiempo_fijo_tramites_min) || 0;
-  const tiempoTramitesMin = Math.max(vuceExtra, tiempoFijoConfigurado);
+  const tLiqBase = items * t_liquidacion;
+  const tTramitesFijos = prefijoData.requiere_registro_importacion ? 30.0 : 0.0;
+  const tFase3 = tLiqBase + tTramitesFijos;
 
-  const tiempoGrabacionMin = Math.round(items * grabacionUnit * 10) / 10;
-  const tiempoClasificacionMin = Math.round(items * clasificacionUnit * 10) / 10;
-  const tiempoLiquidacionMin = Math.round(items * liquidacionUnit * 10) / 10;
-
-  const totalMinutos = Math.round(
-    (items * (grabacionUnit + clasificacionUnit + liquidacionUnit) + tiempoTramitesMin) * 10
-  ) / 10;
-
-  const horas = Math.floor(totalMinutos / 60);
-  const minutosRestantes = Math.round(totalMinutos % 60);
-  const tiempoTotalHoras = `${horas}h ${minutosRestantes}m`;
+  const total = tFase1 + tFase2 + tFase3;
 
   return {
-    tiempoTotalMinutos: totalMinutos,
-    tiempoTotalHoras,
-    tiempoGrabacionMin,
-    tiempoClasificacionMin,
-    tiempoLiquidacionMin,
-    tiempoTramitesMin,
+    fase1_min: parseFloat(tFase1.toFixed(2)),
+    fase2_min: parseFloat(tFase2.toFixed(2)),
+    fase3_min: parseFloat(tFase3.toFixed(2)),
+    total_min: parseFloat(total.toFixed(2)),
   };
 }
