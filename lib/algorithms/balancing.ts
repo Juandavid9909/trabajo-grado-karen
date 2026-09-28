@@ -203,6 +203,20 @@ function selectBestAuxiliar(
 /**
  * Asigna la fase activa de un pedido específico al auxiliar óptimo
  */
+
+export function getETABucket(fechaETA: Date, now: Date = new Date()): number {
+  const diffMs = fechaETA.getTime() - now.getTime();
+  const diffHours = diffMs / (1000 * 60 * 60);
+
+  if (diffHours <= 48) {
+    return 1; // 🔴 Rojo: <= 48 horas
+  } else if (diffHours <= 120) {
+    return 2; // 🟡 Amarillo: > 48h y <= 120h (5 días)
+  } else {
+    return 3; // 🟢 Verde: > 120h (> 5 días)
+  }
+}
+
 export async function autoAssignOrder(pedidoId: string) {
   const pedido = await prisma.pedido.findUnique({
     where: { id: pedidoId },
@@ -365,21 +379,38 @@ export async function autoAssignPendingOrders() {
     };
   }
 
-  // 2. Ordenar pedidos por tiempo de su FASE ACTIVA descendente (LPT)
+    const now = new Date();
+
+  // 2. Ordenamiento Jerárquico: ETA Bucket -> LPT -> Score Dificultad
   pedidosSinAsignar.sort((a, b) => {
+    // Si la DB no tiene fechaETA aún, simulamos/hacemos fallback a fechaIngreso + 7 días para no romper.
+    // Si la añaden al esquema después, (a as any).fechaETA la tomará correctamente.
+    const fechaETAA = (a as any).fechaETA || new Date(a.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const fechaETAB = (b as any).fechaETA || new Date(b.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    // Prioridad 1: Cubeta de Urgencia (Rojo = 1, Amarillo = 2, Verde = 3)
+    const bucketA = getETABucket(fechaETAA, now);
+    const bucketB = getETABucket(fechaETAB, now);
+
+    if (bucketA !== bucketB) {
+      return bucketA - bucketB; // Menor número = Mayor prioridad
+    }
+
+    // Prioridad 2: LPT (Mayor tiempo de Fase Activa primero)
     const tiempoFaseA = getTiempoFaseActiva(a);
     const tiempoFaseB = getTiempoFaseActiva(b);
 
-    const diff = tiempoFaseB - tiempoFaseA;
-    if (Math.abs(diff) > 0.01) {
-      return diff;
+    if (tiempoFaseB !== tiempoFaseA) {
+      return tiempoFaseB - tiempoFaseA;
     }
 
+    // Prioridad 3: Score de Dificultad (Mayor score primero)
     const diffScore = (b.scoreDificultad || 0) - (a.scoreDificultad || 0);
     if (Math.abs(diffScore) > 0.01) {
       return diffScore;
     }
 
+    // Prioridad 4: Fecha de creación (FIFO)
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   });
 

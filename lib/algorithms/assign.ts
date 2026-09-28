@@ -11,10 +11,24 @@ export type UsuarioExtendido = Usuario & {
   pedidosAsignados: (Pedido & { prefijoRel: CaracterizacionPrefijo })[];
 };
 
+export function getETABucket(fechaETA: Date, now: Date = new Date()): number {
+  const diffMs = fechaETA.getTime() - now.getTime();
+  const diffHours = diffMs / (1000 * 60 * 60);
+
+  if (diffHours <= 48) {
+    return 1; // 🔴 Rojo: <= 48 horas
+  } else if (diffHours <= 120) {
+    return 2; // 🟡 Amarillo: > 48h y <= 120h (5 días)
+  } else {
+    return 3; // 🟢 Verde: > 120h (> 5 días)
+  }
+}
+
 export function balancearCarga(
   pedidosPendientes: PedidoExtendido[],
   auxiliares: UsuarioExtendido[]
 ): { pedidoId: string; auxiliarId: string; fase: string }[] {
+  const now = new Date();
   
   // 1. Calcular tiempo estimado (por fase activa) para cada pedido
   const pedidosConSLA = pedidosPendientes.map((p) => {
@@ -27,12 +41,34 @@ export function balancearCarga(
     return { ...p, tiempoActivoGlobal };
   });
 
-  // 2. Ordenamiento LPT (Longest Processing Time First)
-  pedidosConSLA.sort((a, b) => b.tiempoActivoGlobal - a.tiempoActivoGlobal);
+  // 2. Ordenamiento Jerárquico: ETA Bucket -> LPT -> Score Dificultad
+  pedidosConSLA.sort((a, b) => {
+    // Fallback de fechaETA a createdAt + 7 días si la DB no lo incluye nativamente aún
+    const fechaETAA = (a as any).fechaETA || new Date(a.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const fechaETAB = (b as any).fechaETA || new Date(b.createdAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    // Prioridad 1: Cubeta de Urgencia
+    const bucketA = getETABucket(fechaETAA, now);
+    const bucketB = getETABucket(fechaETAB, now);
+
+    if (bucketA !== bucketB) {
+      return bucketA - bucketB; // Menor número = Mayor prioridad (Rojo primero)
+    }
+
+    // Prioridad 2: LPT (Mayor tiempo de Fase Activa primero)
+    if (b.tiempoActivoGlobal !== a.tiempoActivoGlobal) {
+      return b.tiempoActivoGlobal - a.tiempoActivoGlobal;
+    }
+
+    // Prioridad 3: Desempate por Score de Dificultad (Mayor score primero)
+    const scoreA = a.scoreDificultad || 0;
+    const scoreB = b.scoreDificultad || 0;
+    return scoreB - scoreA;
+  });
 
   const asignaciones: { pedidoId: string; auxiliarId: string; fase: string }[] = [];
 
-  // 3. Inicializar carga base (solo sumando los tiempos de la fase activa de los pedidos asignados que no han terminado esa etapa)
+  // 3. Inicializar carga base
   const cargasAuxiliares = auxiliares.map((aux) => {
     let cargaMinutos = 0;
     for (const pa of aux.pedidosAsignados) {
