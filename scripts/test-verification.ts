@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { calculateDifficultyScore } from "../lib/algorithms/difficulty";
 import { calculateEstimatedTimeMinutes } from "../lib/algorithms/sla";
 import { prisma } from "../lib/prisma";

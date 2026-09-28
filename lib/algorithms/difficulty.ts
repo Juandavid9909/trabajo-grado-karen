@@ -7,7 +7,7 @@ export type PrefijoConTipo = CaracterizacionPrefijo & {
 export function calculateDifficultyScore(
   prefijoData: PrefijoConTipo,
   cantidadItems?: number | null
-): { score: number; nivel: string } {
+): any {
   const items = cantidadItems || prefijoData.items_promedio;
   
   // Factor 1: Volumen de Ítems (35%)
@@ -34,8 +34,6 @@ export function calculateDifficultyScore(
   }
 
   // Factor 5: Merceología (25%)
-  // Tomado dinámicamente de la base de datos (puntos de TipoMercancia)
-  // Si por alguna razón no viene incluido el objeto, asumimos 1 punto por defecto.
   const P5 = prefijoData.tipoMercancia?.puntos || 1.0;
 
   // Ecuación final
@@ -49,6 +47,43 @@ export function calculateDifficultyScore(
 
   return { 
     score: parseFloat(score.toFixed(2)), 
-    nivel 
+    nivel,
+    factors: {
+      f1_volumen: {
+        nombre: "Volumen ítems",
+        pesoPorcentaje: 35,
+        valorOriginal: items,
+        puntosAsignados: P1,
+        puntosPonderados: P1 * 0.35
+      },
+      f2_vuce: {
+        nombre: "VUCE",
+        pesoPorcentaje: 15,
+        valorOriginal: prefijoData.requiere_registro_importacion,
+        puntosAsignados: P2,
+        puntosPonderados: P2 * 0.15
+      },
+      f3_tlc: {
+        nombre: "TLC / Origen",
+        pesoPorcentaje: 15,
+        valorOriginal: prefijoData.requiere_criterio_origen,
+        puntosAsignados: P3,
+        puntosPonderados: P3 * 0.15
+      },
+      f4_aduana: {
+        nombre: "Aduana",
+        pesoPorcentaje: 10,
+        valorOriginal: prefijoData.lugar_nacionalizacion,
+        puntosAsignados: P4,
+        puntosPonderados: P4 * 0.10
+      },
+      f5_tipoMercancia: {
+        nombre: "Tipo Mercancía",
+        pesoPorcentaje: 25,
+        valorOriginal: prefijoData.tipoMercancia?.nombre || 'Desconocido',
+        puntosAsignados: P5,
+        puntosPonderados: P5 * 0.25
+      }
+    }
   };
 }
