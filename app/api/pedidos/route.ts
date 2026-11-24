@@ -57,6 +57,7 @@ export async function POST(request: Request) {
       lugar_nacionalizacion,
       via_transporte,
       cantidadItems,
+      fechaETA,
     } = body;
 
     if (!prefijoId || !consecutivo) {
@@ -111,7 +112,11 @@ export async function POST(request: Request) {
       items_promedio: finalItems,
     });
 
-    // Crear el pedido
+    const parsedETA = fechaETA ? new Date(fechaETA) : null;
+    const validETA =
+      parsedETA && !isNaN(parsedETA.getTime()) ? parsedETA : null;
+
+    // Crear el pedido (tiempoClasificacionMin ya incluye los +30m de VUCE si aplica)
     const pedido = await prisma.pedido.create({
       data: {
         prefijoId: prefijo.id,
@@ -120,17 +125,20 @@ export async function POST(request: Request) {
         lugar_nacionalizacion: finalAduana,
         via_transporte: finalVia,
         cantidadItems: finalItems,
+        fechaETA: validETA,
         scoreDificultad: diff.score,
         nivelDificultad: diff.nivel,
         esfuerzoMinutosEstimado: sla.tiempoTotalMinutos,
         tiempoFase1Min: sla.tiempoGrabacionMin,
         tiempoFase2Min: sla.tiempoClasificacionMin,
-        tiempoFase3Min: sla.tiempoLiquidacionMin + sla.tiempoTramitesMin,
+        tiempoFase3Min: sla.tiempoLiquidacionMin,
         faseActual: "FASE_1_GRABACION",
         estado: EstadoPedido.SIN_ASIGNAR,
       },
       include: {
-        prefijoRel: true,
+        prefijoRel: {
+          include: { tipoMercancia: true },
+        },
         auxiliar: true,
       },
     });
@@ -139,6 +147,15 @@ export async function POST(request: Request) {
     if (autoAssign) {
       try {
         const asignacion = await autoAssignOrder(pedido.id);
+        if (!asignacion.assigned) {
+          return NextResponse.json(
+            {
+              pedido,
+              warning: asignacion.reason,
+            },
+            { status: 201 }
+          );
+        }
         return NextResponse.json(
           {
             pedido: asignacion.pedido,

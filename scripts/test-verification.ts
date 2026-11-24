@@ -1,96 +1,105 @@
-// @ts-nocheck
 import { calculateDifficultyScore } from "../lib/algorithms/difficulty";
-import { calculateEstimatedTimeMinutes } from "../lib/algorithms/sla";
+import { calculateSLA } from "../lib/algorithms/sla";
+import { calculatePreferenceScore } from "../lib/algorithms/preferences";
 import { prisma } from "../lib/prisma";
-import { getAuxiliaresWorkload, autoAssignPendingOrders } from "../lib/algorithms/balancing";
+import {
+  getAuxiliaresWorkload,
+  autoAssignPendingOrders,
+  getETABucket,
+} from "../lib/algorithms/balancing";
 
 async function verifyAll() {
-  console.log("=== INICIANDO PRUEBAS DE VERIFICACIÓN ===");
+  console.log("=== INICIANDO PRUEBAS INTEGRALES DEL MODELO FLOW-SHOP ===");
 
-  // 1. Caso PDS: Autos | Autopartes | 324 ítems | Cartagena | VUCE: true | TLC: true
-  // F1: 301-800 ítems -> 4 pts * 0.4 = 1.6
-  // F2: VUCE true -> 5 pts * 0.2 = 1.0
-  // F3: TLC true -> 5 pts * 0.1 = 0.5
-  // F4: Cartagena -> 5 pts * 0.1 = 0.5
-  // F5: Autopartes -> 5 pts * 0.2 = 1.0
-  // Score total esperado = 1.6 + 1.0 + 0.5 + 0.5 + 1.0 = 4.6 (Muy Alta)
-  const pdsData = {
-    items_promedio: 324,
-    requiere_registro_importacion: true,
-    requiere_criterio_origen: true,
-    lugar_nacionalizacion: "CARTAGENA",
-    tipo_mercancia: { nombre: "AUTOPARTES", puntos: 5 },
-    tiempo_grabacion_min_per_item: 1.5,
-    tiempo_clasificacion_min_per_item: 3.0,
-    tiempo_liquidacion_min_per_item: 1.0,
-  };
-  const diffPds = calculateDifficultyScore(pdsData);
-  const slaPds = calculateEstimatedTimeMinutes(pdsData);
-  console.log("PDS Score:", diffPds.score, "Nivel:", diffPds.nivel);
-  console.log("PDS SLA Minutos:", slaPds.tiempoTotalMinutos, "(Horas:", slaPds.tiempoTotalHoras, ")");
-
-  if (diffPds.score === 4.6 && diffPds.nivel === "Muy Alta") {
-    console.log("✔ PDS Dificultad: PASÓ");
-  } else {
-    console.error("❌ PDS Dificultad: FALLÓ", diffPds);
+  // 1. Verificar Ecuación de Dificultad S_j (P2=5, P3=5)
+  // Caso extremo: >800 ítems (P1=5*0.35=1.75) + VUCE (P2=5*0.15=0.75) + TLC (P3=5*0.15=0.75) + Cartagena (P4=5*0.10=0.50) + Autopartes (P5=5*0.25=1.25) = 5.00 (Muy Alta)
+  const diffMax = calculateDifficultyScore(
+    {
+      items_promedio: 850,
+      requiere_registro_importacion: true,
+      requiere_criterio_origen: true,
+      lugar_nacionalizacion: "CARTAGENA",
+      tipoMercancia: { nombre: "AUTOPARTES", puntos: 5 },
+    } as any,
+    850
+  );
+  console.log("1. Dificultad Máxima:", diffMax.score, "-", diffMax.nivel);
+  if (diffMax.score !== 5.0 || diffMax.nivel !== "Muy Alta") {
+    throw new Error(`Error en Score Máximo: esperado 5.00 Muy Alta, recibido ${diffMax.score} ${diffMax.nivel}`);
   }
 
-  // 2. Caso HMG: Motos | Aceites | 15 ítems | Cali | VUCE: false | TLC: false
-  // F1: <20 ítems -> 1 pto * 0.4 = 0.4
-  // F2: VUCE false -> 0 pts * 0.2 = 0.0
-  // F3: TLC false -> 0 pts * 0.1 = 0.0
-  // F4: Cali -> 1 pto * 0.1 = 0.1
-  // F5: Aceites -> 1 pto * 0.2 = 0.2
-  // Score total esperado = 0.4 + 0.0 + 0.0 + 0.1 + 0.2 = 0.7 (Muy Baja)
-  const hmgData = {
-    items_promedio: 15,
-    requiere_registro_importacion: false,
-    requiere_criterio_origen: false,
-    lugar_nacionalizacion: "CALI",
-    tipo_mercancia: { nombre: "ACEITES", puntos: 1 },
-    tiempo_grabacion_min_per_item: 1.5,
-    tiempo_clasificacion_min_per_item: 3.0,
-    tiempo_liquidacion_min_per_item: 1.0,
-  };
-  const diffHmg = calculateDifficultyScore(hmgData);
-  const slaHmg = calculateEstimatedTimeMinutes(hmgData);
-  console.log("HMG Score:", diffHmg.score, "Nivel:", diffHmg.nivel);
-  console.log("HMG SLA Minutos:", slaHmg.tiempoTotalMinutos, "(Horas:", slaHmg.tiempoTotalHoras, ")");
-
-  if (diffHmg.score === 0.7 && diffHmg.nivel === "Muy Baja") {
-    console.log("✔ HMG Dificultad: PASÓ");
-  } else {
-    console.error("❌ HMG Dificultad: FALLÓ", diffHmg);
+  // 2. Verificar SLA por Subproceso (+30m VUCE en Subproceso 2)
+  const slaSample = calculateSLA(
+    {
+      items_promedio: 10,
+      requiere_registro_importacion: true,
+      tiempo_grabacion_min_per_item: 2.0,
+      tiempo_clasificacion_min_per_item: 3.0,
+      tiempo_liquidacion_min_per_item: 1.5,
+    },
+    null,
+    10
+  );
+  console.log("2. SLA Subprocesos (10 ítems + VUCE):", slaSample);
+  if (slaSample.fase1_min !== 20 || slaSample.fase2_min !== 60 || slaSample.fase3_min !== 15) {
+    throw new Error(`Error en SLA por fase: recibido F1=${slaSample.fase1_min}, F2=${slaSample.fase2_min}, F3=${slaSample.fase3_min}`);
   }
 
-  // 3. Verificar Carga de Auxiliares en NeonDB
-  console.log("\nConsultando cargas de trabajo en NeonDB...");
+  // 3. Verificar Cubetas EDD (<=48h, 48-120h, >120h)
+  const now = new Date();
+  const b1 = getETABucket(new Date(now.getTime() + 24 * 3600 * 1000), now);
+  const b2 = getETABucket(new Date(now.getTime() + 72 * 3600 * 1000), now);
+  const b3 = getETABucket(new Date(now.getTime() + 168 * 3600 * 1000), now);
+  console.log("3. Cubetas ETA (24h, 72h, 168h):", b1, b2, b3);
+  if (b1 !== 1 || b2 !== 2 || b3 !== 3) {
+    throw new Error("Error en clasificación de cubetas ETA");
+  }
+
+  // 4. Verificar Capacidad Diaria en BD (Aux 1 = 336m, Aux 2..5 = 480m) y Preferencias
   const cargas = await getAuxiliaresWorkload();
-  console.log("Auxiliares activos encontrados:", cargas.length);
-  cargas.forEach((c) => {
-    console.log(`- ${c.nombre}: ${c.cargaMinutosActual} min (${c.pedidosPendientesCount} pedidos, ${c.porcentajeOcupacion}% ocupación)`);
-  });
+  console.log("4. Auxiliares en BD:", cargas.length);
+  for (const c of cargas) {
+    console.log(
+      `   - ${c.nombre}: Cap=${c.capacidad_diaria}m | Carga=${c.cargaMinutosActual}m (${c.porcentajeOcupacion}%) | S̄=${c.dificultadPromedio}`
+    );
+  }
+  const aux1 = cargas.find((c) => c.nombre === "Auxiliar 1");
+  if (!aux1 || aux1.capacidad_diaria !== 336) {
+    throw new Error(`Capacidad de Auxiliar 1 incorrecta: ${aux1?.capacidad_diaria}`);
+  }
 
-  // 4. Probar Algoritmo Greedy de Asignación Automática
-  console.log("\nProbando reparto Greedy con pedidos pendientes...");
+  // 5. Verificar Preferencia e Idoneidad Pref_{i,j} en Auxiliar 4 para HBM (Ambiental, 4 ítems, Aérea, Cali)
+  const aux4Db = await prisma.usuario.findFirst({
+    where: { nombre: "Auxiliar 4" },
+    include: { preferencia: true, tiemposPrefijo: true },
+  });
+  const hbmDb = await prisma.caracterizacionPrefijo.findUnique({
+    where: { prefijo: "HBM" },
+    include: { tipoMercancia: true },
+  });
+  if (aux4Db && hbmDb) {
+    const tpHbm = aux4Db.tiemposPrefijo.find((t) => t.prefijoId === hbmDb.id);
+    const prefRes = calculatePreferenceScore(aux4Db.preferencia, tpHbm, {
+      cantidadItems: 4,
+      via_transporte: "AEREA",
+      lugar_nacionalizacion: "CALI",
+      prefijoRel: hbmDb,
+    });
+    console.log("5. Preferencia Auxiliar 4 en HBM:", prefRes.score, prefRes.breakdown);
+  }
+
+  // 6. Probar ejecución en vacío/pendientes de autoAssignPendingOrders
   const reparto = await autoAssignPendingOrders();
-  console.log(`Reparto ejecutado: ${reparto.asignadosCount} pedidos asignados.`);
-  reparto.detalles.forEach((d) => {
-    console.log(`- Pedido ${d.pedido.codigoCompleto} asignado a ${d.auxiliarAsignado.nombre} (Nueva carga: ${d.nuevaCargaEstimada} min)`);
-  });
+  console.log(
+    `6. Reparto ejecutado: ${reparto.asignadosCount} asignados, ${reparto.sinAsignarPorCapacidadCount} sin cupo.`
+  );
 
-  // 5. Verificar que no queden pedidos sin asignar
-  const pendientesRestantes = await prisma.pedido.count({
-    where: { estado: "SIN_ASIGNAR" },
-  });
-  console.log("Pedidos pendientes restantes en BD:", pendientesRestantes);
-
-  console.log("\n=== TODAS LAS PRUEBAS COMPLETADAS CON ÉXITO ===");
+  console.log("=== TODAS LAS VERIFICACIONES PASARON EXITOSAMENTE ===");
 }
 
 verifyAll()
   .catch((err) => {
-    console.error("Error en pruebas:", err);
+    console.error("Error en verificación:", err);
     process.exit(1);
   })
   .finally(async () => {

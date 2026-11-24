@@ -101,6 +101,7 @@ model Usuario {
 
   pedidosAsignados Pedido[] @relation("AuxiliarPedidos")
   tiemposPrefijo   TiempoAuxiliarPrefijo[]
+  preferencia      PreferenciaAuxiliar?
   pedidosFase1     Pedido[] @relation("AuxiliarFase1")
   pedidosFase2     Pedido[] @relation("AuxiliarFase2")
   pedidosFase3     Pedido[] @relation("AuxiliarFase3")
@@ -152,6 +153,7 @@ model Pedido {
   etapa3_liquidacion   EstadoEtapa @default(PENDIENTE)
 
   fechaIngreso      DateTime  @default(now())
+  fechaETA          DateTime?
   fechaAsignacion   DateTime?
   fechaFinalizacion DateTime?
 
@@ -171,8 +173,47 @@ model TiempoAuxiliarPrefijo {
   tiempo_clasificacion_min_per_item Float
   tiempo_liquidacion_min_per_item   Float
 
+  // Preferencia temporal (Agi): Tiempo individual / tiempo promedio (escala 0 a 5)
+  preferencia_temporal_agi          Int                    @default(2)
+
   createdAt                     DateTime               @default(now())
   updatedAt                     DateTime               @updatedAt
 
   @@unique([usuarioId, prefijoId])
+}
+
+model PreferenciaAuxiliar {
+  id                   String   @id @default(uuid())
+  usuarioId            String   @unique
+  usuario              Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // Volumen ideal (Vol) - escala 0 a 5
+  vol_pequenos         Int      @default(3) // Pequeños (0-20 ref)
+  vol_medianos         Int      @default(3) // Medianos (21-80 ref)
+  vol_grandes          Int      @default(3) // Grandes (81-300 referencias)
+  vol_muy_grandes      Int      @default(3) // Muy grandes (301-800 referencias)
+  vol_masivos          Int      @default(3) // Masivos (+800 referencias)
+
+  // Línea de negocio (Lin) - escala 0 a 5
+  lin_rptos_autos      Int      @default(3)
+  lin_rptos_motos      Int      @default(3)
+  lin_ambiental        Int      @default(3)
+  lin_autopartes       Int      @default(3)
+  lin_mantenimiento    Int      @default(3)
+  lin_tuberia          Int      @default(3)
+  lin_repuestos_varios Int      @default(3)
+
+  // Vía preferida (Via) - escala 0 a 5
+  via_aerea            Int      @default(3)
+  via_maritima         Int      @default(3)
+  via_cabotaje         Int      @default(3)
+
+  // Lugar de nacionalización (Adm) - escala 0 a 5
+  adm_cali             Int      @default(3)
+  adm_buenaventura     Int      @default(3)
+  adm_bogota           Int      @default(3)
+  adm_cartagena        Int      @default(3)
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }

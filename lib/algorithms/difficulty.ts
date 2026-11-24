@@ -1,89 +1,142 @@
 import { CaracterizacionPrefijo, TipoMercancia } from "@prisma/client";
+import { DifficultyResult, NivelDificultad } from "../types";
 
 export type PrefijoConTipo = CaracterizacionPrefijo & {
-  tipoMercancia?: TipoMercancia; // Permite evaluación dinámica si se incluye
+  tipoMercancia?: TipoMercancia | null;
+  tipo_mercancia?: { nombre: string; puntos: number } | null;
 };
 
+/**
+ * Evaluación del Score de Dificultad Multicriterio S_j ∈ [0.70, 5.00]
+ * S_j = (P1 * 0.35) + (P2 * 0.15) + (P3 * 0.15) + (P4 * 0.10) + (P5 * 0.25)
+ */
 export function calculateDifficultyScore(
   prefijoData: PrefijoConTipo,
   cantidadItems?: number | null
-): any {
-  const items = cantidadItems || prefijoData.items_promedio;
-  
-  // Factor 1: Volumen de Ítems (35%)
-  let P1 = 0.0;
-  if (items < 20) P1 = 1.0;
-  else if (items >= 20 && items <= 80) P1 = 2.0;
-  else if (items >= 81 && items <= 300) P1 = 3.0;
-  else if (items >= 301 && items <= 800) P1 = 4.0;
-  else P1 = 5.0;
+): DifficultyResult {
+  const items =
+    cantidadItems !== undefined && cantidadItems !== null && Number(cantidadItems) > 0
+      ? Number(cantidadItems)
+      : prefijoData.items_promedio;
 
-  // Factor 2: Trámites VUCE (15%)
-  const P2 = prefijoData.requiere_registro_importacion ? 1.0 : 0.0;
-
-  // Factor 3: TLC / Criterio de Origen (15%)
-  const P3 = prefijoData.requiere_criterio_origen ? 1.0 : 0.0;
-
-  // Factor 4: Aduana de Ingreso (10%)
-  let P4 = 1.0;
-  switch (prefijoData.lugar_nacionalizacion) {
-    case "CARTAGENA": P4 = 5.0; break;
-    case "BUENAVENTURA": P4 = 4.0; break;
-    case "BOGOTA": P4 = 2.0; break;
-    case "CALI": P4 = 1.0; break;
+  // Factor 1: Volumen de Ítems / Líneas de Factura (W1 = 35%)
+  let P1 = 1.0;
+  let detalleVolumen = "Bajo volumen (< 20 ítems)";
+  if (items < 20) {
+    P1 = 1.0;
+    detalleVolumen = "Bajo volumen (< 20 ítems)";
+  } else if (items <= 80) {
+    P1 = 2.0;
+    detalleVolumen = "Volumen moderado (20 - 80 ítems)";
+  } else if (items <= 300) {
+    P1 = 3.0;
+    detalleVolumen = "Volumen medio-alto (81 - 300 ítems)";
+  } else if (items <= 800) {
+    P1 = 4.0;
+    detalleVolumen = "Volumen muy alto (301 - 800 ítems)";
+  } else {
+    P1 = 5.0;
+    detalleVolumen = "Volumen masivo / extremo (> 800 ítems)";
   }
 
-  // Factor 5: Merceología (25%)
-  const P5 = prefijoData.tipoMercancia?.puntos || 1.0;
+  // Factor 2: Trámites Legales Previos / VUCE (W2 = 15%) -> Escala {0, 5}
+  const requiereVuce = Boolean(prefijoData.requiere_registro_importacion);
+  const P2 = requiereVuce ? 5.0 : 0.0;
+  const detalleVuce = requiereVuce
+    ? "Requiere Registro / Licencia de Importación (VUCE)"
+    : "Libre importación sin visto bueno previo";
 
-  // Ecuación final
-  const score = (P1 * 0.35) + (P2 * 0.15) + (P3 * 0.15) + (P4 * 0.10) + (P5 * 0.25);
-  
-  let nivel = "Muy Baja";
-  if (score >= 4.50) nivel = "Muy Alta";
-  else if (score >= 3.50) nivel = "Alta";
-  else if (score >= 2.50) nivel = "Media";
-  else if (score >= 1.50) nivel = "Baja";
+  // Factor 3: Acuerdos Comerciales / TLC y Criterio de Origen (W3 = 15%) -> Escala {0, 5}
+  const requiereTlc = Boolean(prefijoData.requiere_criterio_origen);
+  const P3 = requiereTlc ? 5.0 : 0.0;
+  const detalleTlc = requiereTlc
+    ? "Aplica preferencia arancelaria / Certificado de Origen"
+    : "No aplica desgravación arancelaria";
 
-  return { 
-    score: parseFloat(score.toFixed(2)), 
+  // Factor 4: Lugar de Nacionalización / Jurisdicción Aduanera (W4 = 10%)
+  let P4 = 1.0;
+  let detalleAduana = "Cali: Operación local, aduana interior estándar";
+  switch (prefijoData.lugar_nacionalizacion) {
+    case "CARTAGENA":
+      P4 = 5.0;
+      detalleAduana = "Cartagena: Operación marítima con alto índice de aforo físico";
+      break;
+    case "BUENAVENTURA":
+      P4 = 4.0;
+      detalleAduana = "Buenaventura: Operación portuaria marítima prioritaria";
+      break;
+    case "BOGOTA":
+      P4 = 2.0;
+      detalleAduana = "Bogotá: Aduana aérea principal El Dorado";
+      break;
+    case "CALI":
+    default:
+      P4 = 1.0;
+      detalleAduana = "Cali: Operación local, aduana interior estándar";
+      break;
+  }
+
+  // Factor 5: Merceología y Tipo de Mercancía (W5 = 25%)
+  const tipoObj = prefijoData.tipoMercancia || prefijoData.tipo_mercancia;
+  const P5 = tipoObj?.puntos ?? 1.0;
+  const nombreMercancia = tipoObj?.nombre || "ESTÁNDAR";
+  const detalleMercancia = `Naturaleza arancelaria: ${nombreMercancia}`;
+
+  // Ecuación general del Score
+  const scoreRaw =
+    P1 * 0.35 + P2 * 0.15 + P3 * 0.15 + P4 * 0.1 + P5 * 0.25;
+  const score = parseFloat(scoreRaw.toFixed(2));
+
+  let nivel: NivelDificultad = "Muy Baja";
+  if (score >= 4.5) nivel = "Muy Alta";
+  else if (score >= 3.5) nivel = "Alta";
+  else if (score >= 2.5) nivel = "Media";
+  else if (score >= 1.5) nivel = "Baja";
+
+  return {
+    score,
     nivel,
     factors: {
       f1_volumen: {
-        nombre: "Volumen ítems",
+        nombre: "Volumen de Ítems",
         pesoPorcentaje: 35,
         valorOriginal: items,
         puntosAsignados: P1,
-        puntosPonderados: P1 * 0.35
+        puntosPonderados: parseFloat((P1 * 0.35).toFixed(2)),
+        detalle: detalleVolumen,
       },
       f2_vuce: {
-        nombre: "VUCE",
+        nombre: "Trámites VUCE",
         pesoPorcentaje: 15,
-        valorOriginal: prefijoData.requiere_registro_importacion,
+        valorOriginal: requiereVuce ? "Sí" : "No",
         puntosAsignados: P2,
-        puntosPonderados: P2 * 0.15
+        puntosPonderados: parseFloat((P2 * 0.15).toFixed(2)),
+        detalle: detalleVuce,
       },
       f3_tlc: {
-        nombre: "TLC / Origen",
+        nombre: "Acuerdos TLC / Origen",
         pesoPorcentaje: 15,
-        valorOriginal: prefijoData.requiere_criterio_origen,
+        valorOriginal: requiereTlc ? "Sí" : "No",
         puntosAsignados: P3,
-        puntosPonderados: P3 * 0.15
+        puntosPonderados: parseFloat((P3 * 0.15).toFixed(2)),
+        detalle: detalleTlc,
       },
       f4_aduana: {
-        nombre: "Aduana",
+        nombre: "Aduana de Nacionalización",
         pesoPorcentaje: 10,
         valorOriginal: prefijoData.lugar_nacionalizacion,
         puntosAsignados: P4,
-        puntosPonderados: P4 * 0.10
+        puntosPonderados: parseFloat((P4 * 0.1).toFixed(2)),
+        detalle: detalleAduana,
       },
       f5_tipoMercancia: {
-        nombre: "Tipo Mercancía",
+        nombre: "Merceología / Mercancía",
         pesoPorcentaje: 25,
-        valorOriginal: prefijoData.tipoMercancia?.nombre || 'Desconocido',
+        valorOriginal: nombreMercancia,
         puntosAsignados: P5,
-        puntosPonderados: P5 * 0.25
-      }
-    }
+        puntosPonderados: parseFloat((P5 * 0.25).toFixed(2)),
+        detalle: detalleMercancia,
+      },
+    },
   };
 }

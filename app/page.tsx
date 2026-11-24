@@ -27,23 +27,27 @@ export default async function HomePage() {
     pedidosSinAsignar: 0,
     totalMinutosActivos: 0,
     auxiliaresActivos: 0,
+    totalCapacidadDiaria: 0,
     prefijosCount: 0,
   };
 
   let recentPedidos: any[] = [];
 
   try {
-    const [pedidos, auxiliares, prefijos] = await Promise.all([
+    const [pedidos, auxiliaresDb, prefijos] = await Promise.all([
       prisma.pedido.findMany({
         include: {
-          prefijoRel: true,
+          prefijoRel: {
+            include: { tipoMercancia: true },
+          },
           auxiliar: true,
         },
         orderBy: { createdAt: "desc" },
         take: 6,
       }),
-      prisma.usuario.count({
+      prisma.usuario.findMany({
         where: { rol: "AUXILIAR", activo: true },
+        select: { capacidad_diaria: true },
       }),
       prisma.caracterizacionPrefijo.count(),
     ]);
@@ -60,10 +64,16 @@ export default async function HomePage() {
     stats.pedidosEnProceso = allPedidos.filter((p) => p.estado === EstadoPedido.EN_PROCESO).length;
     stats.pedidosFinalizados = allPedidos.filter((p) => p.estado === EstadoPedido.FINALIZADO).length;
     stats.pedidosSinAsignar = allPedidos.filter((p) => p.estado === EstadoPedido.SIN_ASIGNAR).length;
-    stats.totalMinutosActivos = allPedidos
-      .filter((p) => p.estado !== EstadoPedido.FINALIZADO)
-      .reduce((acc, p) => acc + (p.esfuerzoMinutosEstimado || 0), 0);
-    stats.auxiliaresActivos = auxiliares;
+    stats.totalMinutosActivos = Math.round(
+      allPedidos
+        .filter((p) => p.estado !== EstadoPedido.FINALIZADO)
+        .reduce((acc, p) => acc + (p.esfuerzoMinutosEstimado || 0), 0) * 10
+    ) / 10;
+    stats.auxiliaresActivos = auxiliaresDb.length;
+    stats.totalCapacidadDiaria = auxiliaresDb.reduce(
+      (sum, a) => sum + (a.capacidad_diaria || 480),
+      0
+    );
     stats.prefijosCount = prefijos;
   } catch (error) {
     console.error("Error cargando estadísticas de inicio:", error);
@@ -98,10 +108,9 @@ export default async function HomePage() {
             Caracterización, Dificultad y Reparto Inteligente
           </h1>
           <p className="text-sm sm:text-base text-indigo-100 leading-relaxed">
-            Optimiza la gestión aduanera de repuestos mediante puntuación
-            algorítmica multivariable (5 factores), estimación estricta de SLA y
-            balanceo automático de carga (Greedy Load Balancing) para el equipo
-            de auxiliares operativos.
+            Optimiza la gestión aduanera por subprocesos (Flow-Shop) mediante
+            dificultad multicriterio, tiempos estándar individuales por auxiliar,
+            matriz de afinidad operativa y balanceo bidireccional de ocupación y complejidad.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
@@ -180,7 +189,7 @@ export default async function HomePage() {
             <span className="text-xs text-slate-500 font-medium">auxiliares</span>
           </div>
           <p className="text-xs text-slate-500 mt-2 font-medium">
-            Capacidad: {stats.auxiliaresActivos * 480} min diarios
+            Capacidad: {stats.totalCapacidadDiaria} min diarios
           </p>
         </div>
 
@@ -212,12 +221,12 @@ export default async function HomePage() {
             1
           </div>
           <h3 className="font-bold text-base text-slate-900">
-            Algoritmo de Dificultad (5 Factores)
+            Score de Dificultad Multicriterio (5 Factores)
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Ponderación del 40% en volumen de ítems, 20% en VUCE/Licencias, 10%
-            en TLC, 10% en aduana y 20% en tipo de mercancía con clasificación de
-            Muy Baja a Muy Alta.
+            Ponderación del 35% en volumen de ítems, 15% en VUCE, 15% en TLC,
+            10% en aduana y 25% en merceología, clasificando cada carpeta de Muy
+            Baja a Muy Alta.
           </p>
         </div>
 
@@ -226,12 +235,11 @@ export default async function HomePage() {
             2
           </div>
           <h3 className="font-bold text-base text-slate-900">
-            Estimación de SLA en Minutos
+            SLA Individualizado por Subproceso
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Suma precisa de tiempos estándar por ítem para Grabación (1.5m),
-            Clasificación (3.0m) y Liquidación (1.0m), más 30 minutos fijos por
-            trámites VUCE.
+            Proyección específica por auxiliar en Grabación, Clasificación (+30
+            min fijos si aplica VUCE) y Liquidación a partir de la matriz histórica.
           </p>
         </div>
 
@@ -240,12 +248,11 @@ export default async function HomePage() {
             3
           </div>
           <h3 className="font-bold text-base text-slate-900">
-            Reparto Greedy Load Balancing
+            Balanceo Bidireccional y Afinidad
           </h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Asignación indivisible de cada pedido al auxiliar con menor carga
-            acumulada en cola activa, garantizando equidad y control del límite
-            diario de 480 min.
+            Priorización EDD-LPT por urgencia ETA y selección por Score Marginal
+            combinando preferencia del auxiliar, ocupación (336/480 min) y dificultad promedio.
           </p>
         </div>
       </div>

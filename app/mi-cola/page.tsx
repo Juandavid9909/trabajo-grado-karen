@@ -508,6 +508,19 @@ export default function MiColaPage() {
                         {pedido.via_transporte || pedido.prefijoRel?.via_transporte}
                       </strong>
                     </span>
+                    {pedido.fechaETA && (
+                      <span className="text-slate-600">
+                        ETA:{" "}
+                        <strong className="text-slate-900 font-bold">
+                          {new Date(pedido.fechaETA).toLocaleDateString("es-CO", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </strong>
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -593,10 +606,10 @@ export default function MiColaPage() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-900 font-bold">
-                          Clasificación Arancelaria
+                          Clasificación Arancelaria y VUCE
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          Descripciones mínimas, subpartidas y aranceles.
+                          Descripciones mínimas, subpartidas, vistos buenos VUCE y normas de origen.
                         </p>
                         <div className="mt-2 text-[10px] text-slate-600 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">
                           <div className="flex justify-between">
@@ -657,7 +670,7 @@ export default function MiColaPage() {
                           Declaración y Liquidación
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          Tributos aduaneros, VUCE, TLC y cierre del pedido.
+                          Formulario 500, tributos aduaneros, TRM y transmisión electrónica.
                         </p>
                         <div className="mt-2 text-[10px] text-slate-600 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">
                           <div className="flex justify-between">

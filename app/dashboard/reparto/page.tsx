@@ -6,16 +6,12 @@ import {
   Users,
   Clock,
   Play,
-  UserCheck,
   AlertTriangle,
   RotateCw,
   Search,
   CheckCircle,
-  ExternalLink,
-  ChevronRight,
-  Shield,
+  CalendarClock,
 } from "lucide-react";
-import Link from "next/link";
 
 export default function RepartoDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -65,7 +61,7 @@ export default function RepartoDashboardPage() {
     fetchData();
   }, []);
 
-  // Reparto automático masivo (Greedy)
+  // Reparto automático masivo (Modelo Flow-Shop Bidireccional)
   const handleAutoAssignAll = async () => {
     setDistributing(true);
     setActionMessage(null);
@@ -81,10 +77,23 @@ export default function RepartoDashboardPage() {
         throw new Error(result.error || "Fallo en el reparto automático");
       }
 
-      setActionMessage({
-        type: "success",
-        text: `¡Reparto completado! Se asignaron ${result.asignadosCount} pedidos mediante Greedy Load Balancing.`,
-      });
+      const sinCupo = result.sinAsignarPorCapacidadCount || 0;
+      if (result.asignadosCount === 0 && sinCupo > 0) {
+        setActionMessage({
+          type: "error",
+          text: `No se pudieron asignar ${sinCupo} pedido(s): todos los auxiliares alcanzaron su techo máximo de capacidad diaria (Cap_i). Los pedidos permanecen SIN ASIGNAR.`,
+        });
+      } else if (sinCupo > 0) {
+        setActionMessage({
+          type: "success",
+          text: `Reparto completado: ${result.asignadosCount} pedido(s) asignados. ${sinCupo} pedido(s) quedaron SIN ASIGNAR por tope de capacidad diaria (Cap_i).`,
+        });
+      } else {
+        setActionMessage({
+          type: "success",
+          text: `¡Reparto completado! Se asignaron ${result.asignadosCount} pedido(s) mediante Balanceo Bidireccional Flow-Shop y Afinidad Operativa.`,
+        });
+      }
       await fetchData();
     } catch (err: any) {
       setActionMessage({
@@ -110,9 +119,22 @@ export default function RepartoDashboardPage() {
         throw new Error(result.error || "Fallo al asignar el pedido");
       }
 
+      if (result.assigned === false) {
+        setActionMessage({
+          type: "error",
+          text:
+            result.reason ||
+            "El pedido permanece SIN ASIGNAR por límite de capacidad diaria.",
+        });
+        await fetchData();
+        return;
+      }
+
       setActionMessage({
         type: "success",
-        text: `Pedido asignado exitosamente a ${result.auxiliarAsignado.nombre}.`,
+        text: `Pedido asignado a ${result.auxiliarAsignado.nombre} (Afinidad: ${(
+          (result.scorePreferencia ?? 0) * 100
+        ).toFixed(0)}% • Fase: ${result.tiempoFaseAsignada} min).`,
       });
       await fetchData();
     } catch (err: any) {
@@ -192,7 +214,7 @@ export default function RepartoDashboardPage() {
         };
       case "FASE_2_CLASIFICACION":
         return {
-          label: "Fase 2: Clasificación",
+          label: "Fase 2: Clasif. + VUCE",
           class: "bg-purple-50 text-purple-700 border-purple-200",
         };
       case "FASE_3_LIQUIDACION":
@@ -233,6 +255,44 @@ export default function RepartoDashboardPage() {
     }
   };
 
+  const getETABadgeInfo = (fechaETA?: string | null) => {
+    if (!fechaETA) {
+      return {
+        label: "Grupo 3: Ordinario",
+        sub: "Sin ETA definida",
+        class: "bg-slate-100 text-slate-600 border-slate-200",
+      };
+    }
+    const eta = new Date(fechaETA);
+    const diffHours = (eta.getTime() - Date.now()) / (1000 * 60 * 60);
+    const formatted = eta.toLocaleDateString("es-CO", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    if (diffHours <= 48) {
+      return {
+        label: "G1: Urgente (≤48h)",
+        sub: formatted,
+        class: "bg-rose-50 text-rose-800 border-rose-200",
+      };
+    }
+    if (diffHours <= 120) {
+      return {
+        label: "G2: Prioritario",
+        sub: formatted,
+        class: "bg-amber-50 text-amber-800 border-amber-200",
+      };
+    }
+    return {
+      label: "G3: Ordinario",
+      sub: formatted,
+      class: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    };
+  };
+
   const getDificultadBadge = (nivel: string) => {
     switch (nivel) {
       case "Muy Alta":
@@ -271,11 +331,11 @@ export default function RepartoDashboardPage() {
             </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                Reparto Estratégico y Balanceo de Carga
+                Reparto Estratégico y Balanceo Bidireccional
               </h1>
               <p className="text-sm text-slate-600 mt-1">
-                Monitoreo en tiempo real de capacidad vs. carga acumulada por
-                auxiliar operativo (Algoritmo Greedy).
+                Asignación Flow-Shop multicriterio por urgencia (EDD-LPT),
+                afinidad operativa (Pref) y equidad de ocupación y dificultad.
               </p>
             </div>
           </div>
@@ -285,7 +345,7 @@ export default function RepartoDashboardPage() {
           <button
             onClick={fetchData}
             disabled={loading}
-            className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
+            className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
             title="Actualizar datos"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -331,7 +391,7 @@ export default function RepartoDashboardPage() {
           </div>
           <button
             onClick={() => setActionMessage(null)}
-            className="text-xs text-slate-500 hover:text-slate-900 font-bold"
+            className="text-xs text-slate-500 hover:text-slate-900 font-bold cursor-pointer"
           >
             Cerrar
           </button>
@@ -352,7 +412,7 @@ export default function RepartoDashboardPage() {
               <span className="text-sm font-bold text-slate-500">min</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block font-medium">
-              ~{(data.stats.totalCargaMinutos / 60).toFixed(1)} horas de esfuerzo
+              ~{(data.stats.totalCargaMinutos / 60).toFixed(1)} horas en fases activas
             </span>
           </div>
 
@@ -367,7 +427,7 @@ export default function RepartoDashboardPage() {
               <span className="text-sm font-bold text-slate-500">min</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block font-medium">
-              {data.stats.auxiliaresActivosCount} auxiliares activos (480m c/u)
+              Aux 1: 336m (70%) • Aux 2–5: 480m (100%)
             </span>
           </div>
 
@@ -419,7 +479,7 @@ export default function RepartoDashboardPage() {
               <span className="text-sm font-bold text-slate-500">pedidos</span>
             </div>
             <span className="text-xs text-slate-500 mt-1 block font-medium">
-              Listos para el balanceo inteligente
+              Priorización EDD + LPT + Score Marginal
             </span>
           </div>
         </div>
@@ -431,10 +491,10 @@ export default function RepartoDashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <Users className="w-5 h-5 text-indigo-600" />
-              Balance de Carga por Auxiliar Operativo
+              Balance de Ocupación y Dificultad por Auxiliar
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Capacidad máxima laboral por jornada: 480 minutos (8 horas).
+              Techo máximo estricto por jornada: 336 min (Auxiliar 1) y 480 min (Auxiliares 2 a 5).
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-semibold">
@@ -471,13 +531,19 @@ export default function RepartoDashboardPage() {
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center flex-wrap gap-2">
                       <span className="font-bold text-sm text-slate-900">
                         {aux.nombre}
                       </span>
                       <span className="text-xs text-slate-500">
                         ({aux.email})
                       </span>
+                      {aux.pedidosPendientesCount > 0 && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          Dificultad prom. S̄:{" "}
+                          {(aux.dificultadPromedio ?? 0).toFixed(2)}
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-slate-500 font-medium">
                       {aux.pedidosPendientesCount}{" "}
@@ -520,7 +586,7 @@ export default function RepartoDashboardPage() {
                   <div
                     className="absolute top-0 bottom-0 w-0.5 bg-slate-400 z-10"
                     style={{ left: "100%" }}
-                    title="Límite 480 min"
+                    title={`Límite ${aux.capacidad_diaria} min`}
                   />
                 </div>
               </div>
@@ -538,8 +604,7 @@ export default function RepartoDashboardPage() {
               Gestión Integral de Pedidos y Reasignación de Contingencia
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Reasigna pedidos en caso de ausencias, urgencias o cuellos de
-              botella operativos.
+              Monitoreo de ETA, fases activas, tiempos personalizados y reasignación operativa.
             </p>
           </div>
 
@@ -561,7 +626,7 @@ export default function RepartoDashboardPage() {
             <select
               value={filterFase}
               onChange={(e) => setFilterFase(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white cursor-pointer"
             >
               <option value="ALL">Todas las Fases</option>
               <option value="FASE_1_GRABACION">Fase 1: Grabación</option>
@@ -574,7 +639,7 @@ export default function RepartoDashboardPage() {
             <select
               value={filterEstado}
               onChange={(e) => setFilterEstado(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white cursor-pointer"
             >
               <option value="ALL">Todos los Estados</option>
               <option value="SIN_ASIGNAR">Sin Asignar</option>
@@ -586,7 +651,7 @@ export default function RepartoDashboardPage() {
             <select
               value={filterAuxiliar}
               onChange={(e) => setFilterAuxiliar(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:bg-white cursor-pointer"
             >
               <option value="ALL">Todos los Auxiliares</option>
               <option value="UNASSIGNED">Sin Asignar</option>
@@ -605,6 +670,7 @@ export default function RepartoDashboardPage() {
             <thead className="bg-slate-50 uppercase text-[10px] tracking-wider text-slate-500 font-semibold border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Código / Prefijo</th>
+                <th className="py-3 px-4">Urgencia (ETA)</th>
                 <th className="py-3 px-4">Fase Activa</th>
                 <th className="py-3 px-4">Dificultad</th>
                 <th className="py-3 px-4">SLA Fase / Total</th>
@@ -616,145 +682,182 @@ export default function RepartoDashboardPage() {
             <tbody className="divide-y divide-slate-100 font-medium">
               {filteredPedidos.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-8 text-slate-400">
+                  <td colSpan={8} className="text-center py-8 text-slate-400">
                     No se encontraron pedidos con los filtros aplicados.
                   </td>
                 </tr>
               ) : (
-                filteredPedidos.map((pedido) => (
-                  <tr
-                    key={pedido.id}
-                    className="hover:bg-slate-50/80 transition-colors"
-                  >
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                      <div>
-                        <span>{pedido.codigoCompleto}</span>
-                        <span className="block font-sans text-[11px] font-normal text-slate-500">
-                          {pedido.prefijoRel?.categoria_sector} • {pedido.prefijoRel?.tipoMercancia?.nombre} • {pedido.cantidadItems || pedido.prefijoRel?.items_promedio} líneas • {pedido.lugar_nacionalizacion || pedido.prefijoRel?.lugar_nacionalizacion} ({pedido.via_transporte || pedido.prefijoRel?.via_transporte})
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Fase Activa */}
-                    <td className="py-3.5 px-4">
-                      {(() => {
-                        const badge = getFaseBadge(pedido.faseActual);
-                        return (
-                          <span
-                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold inline-block shadow-2xs ${badge.class}`}
-                          >
-                            {badge.label}
-                          </span>
-                        );
-                      })()}
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${getDificultadBadge(
-                          pedido.nivelDificultad
-                        )}`}
-                      >
-                        {pedido.scoreDificultad.toFixed(2)} - {pedido.nivelDificultad}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-1.5 text-slate-900 font-mono font-bold">
-                        <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                        {getTiempoFaseActual(pedido)} min
-                      </div>
-                      <span className="text-[10px] text-slate-400 font-sans block">
-                        Total pedido: {pedido.esfuerzoMinutosEstimado} min
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getEstadoBadge(
-                          pedido.estado
-                        )}`}
-                      >
-                        {pedido.estado.replace("_", " ")}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      {reassigningId === pedido.id ? (
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={targetAuxiliarId}
-                            onChange={(e) => setTargetAuxiliarId(e.target.value)}
-                            className="h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
-                          >
-                            <option value="">Seleccionar...</option>
-                            {auxiliaresList.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.nombre}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            onClick={() => handleManualReassign(pedido.id)}
-                            className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-xs cursor-pointer"
-                          >
-                            Guardar
-                          </button>
-                          <button
-                            onClick={() => setReassigningId(null)}
-                            className="text-[11px] text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      ) : (
+                filteredPedidos.map((pedido) => {
+                  const etaInfo = getETABadgeInfo(pedido.fechaETA);
+                  return (
+                    <tr
+                      key={pedido.id}
+                      className="hover:bg-slate-50/80 transition-colors"
+                    >
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                         <div>
-                          {pedido.auxiliar ? (
-                            <span className="text-slate-900 font-bold block">
-                              {pedido.auxiliar.nombre}
-                            </span>
-                          ) : (
-                            <span className="text-amber-600 font-bold text-[11px] italic block">
-                              Sin Asignar
-                            </span>
-                          )}
-                          {/* Historial de fases anteriores */}
-                          {(pedido.auxiliarFase1 || pedido.auxiliarFase2) && (
-                            <div className="text-[10px] text-slate-400 flex flex-wrap gap-x-2 mt-0.5">
-                              {pedido.auxiliarFase1 && pedido.faseActual !== "FASE_1_GRABACION" && (
-                                <span>F1: {pedido.auxiliarFase1.nombre}</span>
-                              )}
-                              {pedido.auxiliarFase2 && pedido.faseActual !== "FASE_2_CLASIFICACION" && (
-                                <span>F2: {pedido.auxiliarFase2.nombre}</span>
-                              )}
-                            </div>
-                          )}
+                          <span>{pedido.codigoCompleto}</span>
+                          <span className="block font-sans text-[11px] font-normal text-slate-500">
+                            {pedido.prefijoRel?.categoria_sector} •{" "}
+                            {pedido.prefijoRel?.tipoMercancia?.nombre} •{" "}
+                            {pedido.cantidadItems ||
+                              pedido.prefijoRel?.items_promedio}{" "}
+                            líneas •{" "}
+                            {pedido.lugar_nacionalizacion ||
+                              pedido.prefijoRel?.lugar_nacionalizacion}{" "}
+                            (
+                            {pedido.via_transporte ||
+                              pedido.prefijoRel?.via_transporte}
+                            )
+                          </span>
                         </div>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-right">
-                      {pedido.estado === "SIN_ASIGNAR" || !pedido.auxiliarId ? (
-                        <button
-                          onClick={() => handleAssignSingle(pedido.id)}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors shadow-xs cursor-pointer"
+                      {/* Urgencia ETA */}
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-bold inline-flex items-center gap-1 ${etaInfo.class}`}
                         >
-                          Asignar Fase (Greedy)
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            setReassigningId(pedido.id);
-                            setTargetAuxiliarId(pedido.auxiliarId || "");
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium transition-colors shadow-xs cursor-pointer"
+                          <CalendarClock className="w-3 h-3" />
+                          {etaInfo.label}
+                        </span>
+                        <span className="block text-[10px] text-slate-400 mt-0.5">
+                          {etaInfo.sub}
+                        </span>
+                      </td>
+
+                      {/* Fase Activa */}
+                      <td className="py-3.5 px-4">
+                        {(() => {
+                          const badge = getFaseBadge(pedido.faseActual);
+                          return (
+                            <span
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold inline-block shadow-2xs ${badge.class}`}
+                            >
+                              {badge.label}
+                            </span>
+                          );
+                        })()}
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${getDificultadBadge(
+                            pedido.nivelDificultad
+                          )}`}
                         >
-                          Reasignar Fase
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                          {pedido.scoreDificultad.toFixed(2)} -{" "}
+                          {pedido.nivelDificultad}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-1.5 text-slate-900 font-mono font-bold">
+                          <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                          {getTiempoFaseActual(pedido)} min
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-sans block">
+                          Total pedido: {pedido.esfuerzoMinutosEstimado} min
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getEstadoBadge(
+                            pedido.estado
+                          )}`}
+                        >
+                          {pedido.estado.replace("_", " ")}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        {reassigningId === pedido.id ? (
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={targetAuxiliarId}
+                              onChange={(e) =>
+                                setTargetAuxiliarId(e.target.value)
+                              }
+                              className="h-8 px-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
+                            >
+                              <option value="">Seleccionar...</option>
+                              {auxiliaresList.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.nombre}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              onClick={() => handleManualReassign(pedido.id)}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-xs cursor-pointer"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              onClick={() => setReassigningId(null)}
+                              className="text-[11px] text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <div>
+                            {pedido.auxiliar ? (
+                              <span className="text-slate-900 font-bold block">
+                                {pedido.auxiliar.nombre}
+                              </span>
+                            ) : (
+                              <span className="text-amber-600 font-bold text-[11px] italic block">
+                                Sin Asignar
+                              </span>
+                            )}
+                            {/* Historial de fases anteriores */}
+                            {(pedido.auxiliarFase1 || pedido.auxiliarFase2) && (
+                              <div className="text-[10px] text-slate-400 flex flex-wrap gap-x-2 mt-0.5">
+                                {pedido.auxiliarFase1 &&
+                                  pedido.faseActual !== "FASE_1_GRABACION" && (
+                                    <span>
+                                      F1: {pedido.auxiliarFase1.nombre}
+                                    </span>
+                                  )}
+                                {pedido.auxiliarFase2 &&
+                                  pedido.faseActual !==
+                                    "FASE_2_CLASIFICACION" && (
+                                    <span>
+                                      F2: {pedido.auxiliarFase2.nombre}
+                                    </span>
+                                  )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        {pedido.estado === "SIN_ASIGNAR" ||
+                        !pedido.auxiliarId ? (
+                          <button
+                            onClick={() => handleAssignSingle(pedido.id)}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition-colors shadow-xs cursor-pointer"
+                          >
+                            Asignar Fase
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              setReassigningId(pedido.id);
+                              setTargetAuxiliarId(pedido.auxiliarId || "");
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-medium transition-colors shadow-xs cursor-pointer"
+                          >
+                            Reasignar Fase
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

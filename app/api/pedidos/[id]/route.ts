@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { EstadoEtapa, EstadoPedido } from "@/lib/types";
+import { recalculatePhaseTimeForManualAssignment } from "@/lib/algorithms/balancing";
 
 export async function GET(
   request: Request,
@@ -40,6 +41,7 @@ export async function PATCH(
       etapa3_liquidacion,
       auxiliarId,
       estado,
+      fechaETA,
     } = body;
 
     const actual = await prisma.pedido.findUnique({
@@ -89,19 +91,34 @@ export async function PATCH(
       fechaFinalizacion,
     };
 
+    if (fechaETA !== undefined) {
+      const parsedETA = fechaETA ? new Date(fechaETA) : null;
+      dataToUpdate.fechaETA =
+        parsedETA && !isNaN(parsedETA.getTime()) ? parsedETA : null;
+    }
+
     // Detectar si avanzó de fase para dejar la nueva fase pendiente de reparto si no tiene auxiliar
     const faseCambio = actual.faseActual !== nextFaseActual;
     if (faseCambio && nextFaseActual !== "FINALIZADO") {
-      if (nextFaseActual === "FASE_2_CLASIFICACION" && !actual.auxiliarFase2Id) {
-        dataToUpdate.auxiliarId = null;
-        dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
-      } else if (nextFaseActual === "FASE_3_LIQUIDACION" && !actual.auxiliarFase3Id) {
-        dataToUpdate.auxiliarId = null;
-        dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
+      if (nextFaseActual === "FASE_1_GRABACION") {
+        dataToUpdate.auxiliarId = actual.auxiliarFase1Id || null;
+        dataToUpdate.estado = actual.auxiliarFase1Id
+          ? EstadoPedido.EN_PROCESO
+          : EstadoPedido.SIN_ASIGNAR;
+      } else if (nextFaseActual === "FASE_2_CLASIFICACION") {
+        dataToUpdate.auxiliarId = actual.auxiliarFase2Id || null;
+        dataToUpdate.estado = actual.auxiliarFase2Id
+          ? EstadoPedido.EN_PROCESO
+          : EstadoPedido.SIN_ASIGNAR;
+      } else if (nextFaseActual === "FASE_3_LIQUIDACION") {
+        dataToUpdate.auxiliarId = actual.auxiliarFase3Id || null;
+        dataToUpdate.estado = actual.auxiliarFase3Id
+          ? EstadoPedido.EN_PROCESO
+          : EstadoPedido.SIN_ASIGNAR;
       }
     }
 
-    // Asignación explícita de auxiliar
+    // Asignación explícita de auxiliar (recalculando T_{i,j,k} con la matriz del auxiliar)
     if (auxiliarId !== undefined) {
       const targetAuxId = auxiliarId || null;
       dataToUpdate.auxiliarId = targetAuxId;
@@ -115,7 +132,7 @@ export async function PATCH(
         dataToUpdate.estado = EstadoPedido.SIN_ASIGNAR;
       }
 
-      // Asignar al campo específico de la fase activa
+      // Asignar al campo específico de la fase activa y actualizar su tiempo proyectado
       const faseDestino = dataToUpdate.faseActual || actual.faseActual;
       if (faseDestino === "FASE_1_GRABACION") {
         dataToUpdate.auxiliarFase1Id = targetAuxId;
@@ -124,13 +141,24 @@ export async function PATCH(
       } else if (faseDestino === "FASE_3_LIQUIDACION") {
         dataToUpdate.auxiliarFase3Id = targetAuxId;
       }
+
+      if (faseDestino !== "FINALIZADO") {
+        const recalculatedTimes = await recalculatePhaseTimeForManualAssignment(
+          id,
+          faseDestino,
+          targetAuxId
+        );
+        Object.assign(dataToUpdate, recalculatedTimes);
+      }
     }
 
     const updated = await prisma.pedido.update({
       where: { id },
       data: dataToUpdate,
       include: {
-        prefijoRel: true,
+        prefijoRel: {
+          include: { tipoMercancia: true },
+        },
         auxiliar: true,
         auxiliarFase1: true,
         auxiliarFase2: true,

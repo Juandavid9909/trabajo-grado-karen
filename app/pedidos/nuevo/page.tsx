@@ -19,8 +19,15 @@ import {
   Flame,
   ArrowRight,
   Info,
-  Boxes,
+  CalendarClock,
 } from "lucide-react";
+
+function toLocalDatetimeInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export default function NuevoPedidoPage() {
   const router = useRouter();
@@ -28,6 +35,11 @@ export default function NuevoPedidoPage() {
   const [loadingPrefijos, setLoadingPrefijos] = useState(true);
   const [selectedPrefijoId, setSelectedPrefijoId] = useState<string>("");
   const [consecutivo, setConsecutivo] = useState<string>("");
+  const [fechaETA, setFechaETA] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    return toLocalDatetimeInputValue(d);
+  });
   const [customAduana, setCustomAduana] = useState<string>("");
   const [customVia, setCustomVia] = useState<string>("");
   const [customItems, setCustomItems] = useState<number | "">("");
@@ -111,6 +123,7 @@ export default function NuevoPedidoPage() {
           lugar_nacionalizacion: customAduana || currentPrefijo?.lugar_nacionalizacion,
           via_transporte: customVia || currentPrefijo?.via_transporte,
           cantidadItems: activeItems,
+          fechaETA: fechaETA ? new Date(fechaETA).toISOString() : null,
         }),
       });
 
@@ -281,6 +294,87 @@ export default function NuevoPedidoPage() {
                 <p className="text-[11px] text-slate-500 mt-1.5">
                   Identificador numérico o alfanumérico del embarque.
                 </p>
+              </div>
+
+              {/* Fecha Estimada de Llegada (ETA) - Priorización EDD */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label
+                    htmlFor="fechaETAInput"
+                    className="block text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5"
+                  >
+                    <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
+                    Fecha Estimada de Llegada (ETA)
+                  </label>
+                  {fechaETA && (() => {
+                    const diffH =
+                      (new Date(fechaETA).getTime() - Date.now()) /
+                      (1000 * 60 * 60);
+                    if (diffH <= 48) {
+                      return (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">
+                          Grupo 1: Urgente (≤ 48h)
+                        </span>
+                      );
+                    }
+                    if (diffH <= 120) {
+                      return (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                          Grupo 2: Prioritario (48–120h)
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        Grupo 3: Ordinario (&gt; 120h)
+                      </span>
+                    );
+                  })()}
+                </div>
+
+                <input
+                  id="fechaETAInput"
+                  type="datetime-local"
+                  value={fechaETA}
+                  onChange={(e) => setFechaETA(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-colors"
+                />
+
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span className="text-[10px] text-slate-500 font-medium mr-1">
+                    Ajuste rápido:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                      setFechaETA(toLocalDatetimeInputValue(d));
+                    }}
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer transition-colors"
+                  >
+                    +24h (Urgente)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date(Date.now() + 72 * 60 * 60 * 1000);
+                      setFechaETA(toLocalDatetimeInputValue(d));
+                    }}
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer transition-colors"
+                  >
+                    +72h (Prioritario)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+                      setFechaETA(toLocalDatetimeInputValue(d));
+                    }}
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors"
+                  >
+                    +7 días (Ordinario)
+                  </button>
+                </div>
               </div>
 
               {/* Información de Asignación */}
@@ -588,42 +682,51 @@ export default function NuevoPedidoPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-center">
                     <span className="text-[10px] text-slate-600 font-semibold uppercase">
-                      Grabación Factura
+                      Etapa 1: Grabación
                     </span>
                     <p className="text-base font-extrabold text-indigo-900 mt-1">
                       {sla.tiempoGrabacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500 font-medium">1.5m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">
+                      {currentPrefijo?.tiempo_grabacion_min_per_item}m / ítem
+                    </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100 text-center">
                     <span className="text-[10px] text-slate-600 font-semibold uppercase">
-                      Clasificación
+                      Etapa 2: Clasif. + VUCE
                     </span>
                     <p className="text-base font-extrabold text-blue-900 mt-1">
                       {sla.tiempoClasificacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500 font-medium">3.0m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">
+                      {currentPrefijo?.tiempo_clasificacion_min_per_item}m/ít{" "}
+                      {sla.tiempoTramitesMin > 0 ? `(+${sla.tiempoTramitesMin}m VUCE)` : ""}
+                    </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-100 text-center">
                     <span className="text-[10px] text-slate-600 font-semibold uppercase">
-                      Liquidación
+                      Etapa 3: Liquidación
                     </span>
                     <p className="text-base font-extrabold text-teal-900 mt-1">
                       {sla.tiempoLiquidacionMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500 font-medium">1.0m / ítem</span>
+                    <span className="text-[9px] text-slate-500 font-medium">
+                      {currentPrefijo?.tiempo_liquidacion_min_per_item}m / ítem
+                    </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
                     <span className="text-[10px] text-slate-600 font-semibold uppercase">
-                      Trámites VUCE/TLC
+                      Recargo VUCE
                     </span>
                     <p className="text-base font-extrabold text-amber-900 mt-1">
                       {sla.tiempoTramitesMin} min
                     </p>
-                    <span className="text-[9px] text-slate-500 font-medium">Tiempo fijo</span>
+                    <span className="text-[9px] text-slate-500 font-medium">
+                      {sla.tiempoTramitesMin > 0 ? "Incluido en Etapa 2" : "Libre importación"}
+                    </span>
                   </div>
                 </div>
               </div>
