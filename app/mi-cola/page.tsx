@@ -168,12 +168,14 @@ export default function MiColaPage() {
   const pedidosFinalizados = pedidos.filter(
     (p) => p.estado === EstadoPedido.FINALIZADO
   );
-  const cargaPendienteMinutos = pedidosActivos.reduce((acc, p) => {
-    if (selectedAuxiliarId === "ALL" || p.auxiliarId === selectedAuxiliarId) {
-      return acc + getTiempoFaseActiva(p);
-    }
-    return acc;
-  }, 0);
+  const cargaPendienteMinutos = Math.round(
+    pedidosActivos.reduce((acc, p) => {
+      if (selectedAuxiliarId === "ALL" || p.auxiliarId === selectedAuxiliarId) {
+        return acc + getTiempoFaseActiva(p);
+      }
+      return acc;
+    }, 0)
+  );
 
   const displayedPedidos = pedidos.filter((p) => {
     if (statusFilter === "ACTIVOS") {

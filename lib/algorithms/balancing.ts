@@ -1,17 +1,17 @@
 import { prisma } from "../prisma";
 import { EstadoPedido, RolUsuario, EstadoEtapa } from "../types";
-import { calculateSLA, calculatePhaseTimeForAuxiliar } from "./sla";
+import { calculatePhaseTimeForAuxiliar } from "./sla";
 import { calculatePreferenceScore } from "./preferences";
 
 // Ponderadores aprobados para el Score Marginal de Conveniencia (Sección 5, Pág. 9)
 export const BALANCER_WEIGHTS = {
   wp: 0.35, // Premio por preferencia e idoneidad (Pref_{i,j})
   wt: 0.40, // Penalización por desbalance en tasa de ocupación (U_i)
-  ws: 0.25, // Penalización por desbalance en dificultad promedio (S_i)
+  ws: 0.25, // Penalización por desbalance en dificultad promedio (S̄_i)
 } as const;
 
 // Umbral de empate técnico en Score_{i,j,k} para activar Aprendizaje Cruzado
-const CROSS_TRAINING_SCORE_EPSILON = 0.05;
+const CROSS_TRAINING_SCORE_EPSILON = 0.04;
 
 export interface AuxiliarCargaSummary {
   id: string;
@@ -179,6 +179,19 @@ interface AuxiliarRuntimeState {
   sectoresCount: Record<string, number>;
 }
 
+function getOrderTimeForAux(aux: AuxiliarRuntimeState, pedido: any): number {
+  const fase = pedido.faseActual || "FASE_1_GRABACION";
+  const tp = aux.tiemposPrefijoMap.get(pedido.prefijoId) || null;
+  return pedido.prefijoRel
+    ? calculatePhaseTimeForAuxiliar(
+        fase,
+        pedido.prefijoRel,
+        tp,
+        pedido.cantidadItems
+      )
+    : getTiempoFaseActiva(pedido);
+}
+
 /**
  * Construye el estado en memoria de todos los auxiliares activos incluyendo:
  * - Cola activa (T_{i,p,k}, U_i, S̄_i)
@@ -205,13 +218,22 @@ async function buildAuxiliaresRuntimeState(): Promise<AuxiliarRuntimeState[]> {
         },
       },
       pedidosFase1: {
-        select: { nivelDificultad: true, prefijoRel: { select: { categoria_sector: true } } },
+        select: {
+          nivelDificultad: true,
+          prefijoRel: { select: { categoria_sector: true } },
+        },
       },
       pedidosFase2: {
-        select: { nivelDificultad: true, prefijoRel: { select: { categoria_sector: true } } },
+        select: {
+          nivelDificultad: true,
+          prefijoRel: { select: { categoria_sector: true } },
+        },
       },
       pedidosFase3: {
-        select: { nivelDificultad: true, prefijoRel: { select: { categoria_sector: true } } },
+        select: {
+          nivelDificultad: true,
+          prefijoRel: { select: { categoria_sector: true } },
+        },
       },
     },
     orderBy: { nombre: "asc" },
@@ -236,7 +258,7 @@ async function buildAuxiliaresRuntimeState(): Promise<AuxiliarRuntimeState[]> {
       sumaDificultadActiva += p.scoreDificultad || 0;
     }
 
-    // Historial acumulado para Aprendizaje Cruzado (fases históricas + activas)
+    // Historial acumulado para Aprendizaje Cruzado
     const experienciaSectorDificultad: Record<string, number> = {};
     const sectoresCount: Record<string, number> = {};
     const historialFases = [
@@ -270,18 +292,20 @@ async function buildAuxiliaresRuntimeState(): Promise<AuxiliarRuntimeState[]> {
 }
 
 /**
- * Evalúa el Score Marginal de Conveniencia Score_{i,j,k} (Pág. 9) para todos los auxiliares
- * que cumplan la restricción estricta de techo diario (Carga_i + T_{i,j,k} <= Cap_i).
- *
- * Score_{i,j,k} = wp * Pref_{i,j} - wt * |U_i^(nuevo) - Ū_grupo^(nuevo)| - ws * (|S̄_i^(nuevo) - S̄_lote| / 5)
- *
- * Desempate (Opción A): Si dos candidatos están a <= 0.05 en Score_{i,j,k}, aplica
- * Aprendizaje Cruzado eligiendo al de menor experiencia en (Sector + Nivel de Dificultad).
+ * Evalúa el Score Marginal de Conveniencia Score_{i,j,k} (Pág. 9) garantizando:
+ * 1. Techo estricto de capacidad diaria (Carga_i + T_{i,j,k} <= Cap_i) y protección anti-bloqueo
+ *    para pedidos cuello de botella restantes en el lote.
+ * 2. Penalización de ocupación normalizada sobre los candidatos factibles para evitar que auxiliares
+ *    con menor preferencia queden en 0% mientras otros acumulan carga (Regla LPT Pág. 9 + Z2 Pág. 7).
+ * 3. Penalización de dificultad bidireccional suavizada (evita penalizar colas vacías y empareja
+ *    pedidos altos con colas de dificultad baja y viceversa).
+ * 4. Desempate por Aprendizaje Cruzado cuando |ΔScore| <= 0.04.
  */
 function evaluateBestCandidateForOrder(
   auxiliaresState: AuxiliarRuntimeState[],
   pedido: any,
-  mediaDificultadLote: number
+  mediaDificultadLote: number,
+  remainingOrders: any[] = []
 ): {
   selected: AuxiliarRuntimeState;
   tiempoFaseIndividual: number;
@@ -289,40 +313,32 @@ function evaluateBestCandidateForOrder(
   scorePreferencia: number;
   ocupacionProyectadaPct: number;
 } | null {
-  const fase = pedido.faseActual || "FASE_1_GRABACION";
   const m = auxiliaresState.length;
   if (m === 0) return null;
-
-  const sumaOcupacionActualTotal = auxiliaresState.reduce(
-    (sum, a) => sum + (a.capacidadDiaria > 0 ? a.cargaMinutos / a.capacidadDiaria : 0),
-    0
-  );
 
   const sectorPedido = pedido.prefijoRel?.categoria_sector || "VARIOS";
   const dificultadPedido = pedido.nivelDificultad || "Media";
   const expKey = `${sectorPedido}__${dificultadPedido}`;
   const scoreDifPedido = pedido.scoreDificultad || 0;
 
-  const evaluaciones: Array<{
+  const rawCandidates: Array<{
     aux: AuxiliarRuntimeState;
     tiempoFase: number;
-    scoreMarginal: number;
     prefScore: number;
+    rawTimeCost: number;
+    rawDiffCost: number;
     uNuevo: number;
+    strandedFutureCount: number;
     expCombo: number;
     expSector: number;
+    penTiempo?: number;
+    penDificultad?: number;
+    scoreMarginal?: number;
   }> = [];
 
   for (const aux of auxiliaresState) {
     const tp = aux.tiemposPrefijoMap.get(pedido.prefijoId) || null;
-    const tiempoFase = pedido.prefijoRel
-      ? calculatePhaseTimeForAuxiliar(
-          fase,
-          pedido.prefijoRel,
-          tp,
-          pedido.cantidadItems
-        )
-      : getTiempoFaseActiva(pedido);
+    const tiempoFase = getOrderTimeForAux(aux, pedido);
 
     // Restricción estricta 2 (Pág. 8): Techo Máximo de Capacidad Diaria (Σ T_{i,j,k} <= Cap_i)
     if (aux.cargaMinutos + tiempoFase > aux.capacidadDiaria + 1e-6) {
@@ -330,75 +346,143 @@ function evaluateBestCandidateForOrder(
     }
 
     // 1. Score de Preferencia e Idoneidad Pref_{i,j} ∈ [0, 1]
-    const prefResult = calculatePreferenceScore(aux.preferencia, tp, pedido);
-    const prefScore = prefResult.score;
+    const prefScore = calculatePreferenceScore(aux.preferencia, tp, pedido).score;
 
-    // 2. Desbalance proyectado de Tasa de Ocupación U_i
-    const uActualAux =
+    // 2. Costo de Ocupación (combina ocupación previa uActual, proyectada uNuevo y dispersión grupal RMSE)
+    const uActual =
       aux.capacidadDiaria > 0 ? aux.cargaMinutos / aux.capacidadDiaria : 0;
     const uNuevo =
       aux.capacidadDiaria > 0
         ? (aux.cargaMinutos + tiempoFase) / aux.capacidadDiaria
         : 1;
-    const uGrupoNuevo = (sumaOcupacionActualTotal - uActualAux + uNuevo) / m;
-    const desbalanceOcupacion = Math.abs(uNuevo - uGrupoNuevo);
+    const uVec = auxiliaresState.map((r) =>
+      r.id === aux.id
+        ? uNuevo
+        : r.capacidadDiaria > 0
+        ? r.cargaMinutos / r.capacidadDiaria
+        : 0
+    );
+    const meanUNuevo = uVec.reduce((sum, u) => sum + u, 0) / m;
+    const rmseU = Math.sqrt(
+      uVec.reduce((sum, u) => sum + Math.pow(u - meanUNuevo, 2), 0) / m
+    );
+    const rawTimeCost = 0.45 * uActual + 0.35 * uNuevo + 0.20 * rmseU;
 
-    // 3. Desbalance proyectado de Dificultad Promedio S̄_i (normalizado en escala [0, 1])
-    const sNuevo =
-      (aux.sumaDificultadActiva + scoreDifPedido) /
-      (aux.pedidosActivosCount + 1);
-    const desbalanceDificultadNorm = Math.abs(sNuevo - mediaDificultadLote) / 5.0;
+    // 3. Costo de Dificultad Bidireccional (con prior neutral en mediaDificultadLote cuando count=0)
+    const sActual =
+      aux.pedidosActivosCount === 0
+        ? mediaDificultadLote
+        : aux.sumaDificultadActiva / aux.pedidosActivosCount;
+    const sSuavizado =
+      aux.pedidosActivosCount === 0
+        ? (scoreDifPedido + mediaDificultadLote) / 2
+        : (aux.sumaDificultadActiva + scoreDifPedido) /
+          (aux.pedidosActivosCount + 1);
+    const devNuevo = Math.abs(sSuavizado - mediaDificultadLote);
+    const devActual = Math.abs(sActual - mediaDificultadLote);
 
-    // Ecuación del Score Marginal de Conveniencia
-    const scoreMarginal =
-      BALANCER_WEIGHTS.wp * prefScore -
-      BALANCER_WEIGHTS.wt * desbalanceOcupacion -
-      BALANCER_WEIGHTS.ws * desbalanceDificultadNorm;
+    const sActiveVec = auxiliaresState
+      .filter((r) => r.id === aux.id || r.pedidosActivosCount > 0)
+      .map((r) =>
+        r.id === aux.id
+          ? (r.sumaDificultadActiva + scoreDifPedido) /
+            (r.pedidosActivosCount + 1)
+          : r.sumaDificultadActiva / r.pedidosActivosCount
+      );
+    const meanSActive =
+      sActiveVec.reduce((sum, s) => sum + s, 0) / (sActiveVec.length || 1);
+    const rmseS = Math.sqrt(
+      sActiveVec.reduce((sum, s) => sum + Math.pow(s - meanSActive, 2), 0) /
+        (sActiveVec.length || 1)
+    );
 
-    evaluaciones.push({
+    const rawDiffCost = Math.max(
+      0,
+      0.60 * devNuevo + 0.25 * (devNuevo - devActual) + 0.15 * rmseS
+    );
+
+    // 4. Protección anti-bloqueo (evitar dejar sin cupo pedidos restringidos restantes en el lote)
+    let strandedFutureCount = 0;
+    for (const rem of remainingOrders) {
+      const feasibleBefore = auxiliaresState.some(
+        (r) => r.cargaMinutos + getOrderTimeForAux(r, rem) <= r.capacidadDiaria + 1e-6
+      );
+      if (!feasibleBefore) continue;
+
+      const feasibleAfter = auxiliaresState.some((r) => {
+        const cargaSim = r.id === aux.id ? r.cargaMinutos + tiempoFase : r.cargaMinutos;
+        return cargaSim + getOrderTimeForAux(r, rem) <= r.capacidadDiaria + 1e-6;
+      });
+      if (!feasibleAfter) {
+        strandedFutureCount += 1;
+      }
+    }
+
+    rawCandidates.push({
       aux,
       tiempoFase,
-      scoreMarginal,
       prefScore,
+      rawTimeCost,
+      rawDiffCost,
       uNuevo,
+      strandedFutureCount,
       expCombo: aux.experienciaSectorDificultad[expKey] || 0,
       expSector: aux.sectoresCount[sectorPedido] || 0,
     });
   }
 
-  // Si ningún auxiliar tiene cupo disponible dentro de su Cap_i -> queda SIN_ASIGNAR
-  if (evaluaciones.length === 0) {
+  if (rawCandidates.length === 0) {
     return null;
   }
 
-  // Ordenar por Score Marginal descendente + Aprendizaje Cruzado en empates técnicos (Opción A)
-  evaluaciones.sort((a, b) => {
-    const diffScore = b.scoreMarginal - a.scoreMarginal;
+  // Priorizar candidatos que no dejen varados pedidos cuello de botella posteriores
+  const minStranded = Math.min(...rawCandidates.map((c) => c.strandedFutureCount));
+  const viable = rawCandidates.filter(
+    (c) => c.strandedFutureCount === minStranded
+  );
+
+  // Escalar costos de tiempo y dificultad a [0, 1] manteniendo proporción con Pref_{i,j} ∈ [0, 1]
+  const minT = Math.min(...viable.map((c) => c.rawTimeCost));
+  const maxT = Math.max(...viable.map((c) => c.rawTimeCost));
+  const spanT = Math.max(0.12, maxT - minT);
+
+  const minD = Math.min(...viable.map((c) => c.rawDiffCost));
+  const maxD = Math.max(...viable.map((c) => c.rawDiffCost));
+  const spanD = Math.max(0.50, maxD - minD);
+
+  for (const c of viable) {
+    c.penTiempo = Math.min(1, (c.rawTimeCost - minT) / spanT);
+    c.penDificultad = Math.min(1, (c.rawDiffCost - minD) / spanD);
+    c.scoreMarginal =
+      BALANCER_WEIGHTS.wp * c.prefScore -
+      BALANCER_WEIGHTS.wt * c.penTiempo -
+      BALANCER_WEIGHTS.ws * c.penDificultad;
+  }
+
+  // Ordenar por Score Marginal descendente + Aprendizaje Cruzado en empates técnicos
+  viable.sort((a, b) => {
+    const diffScore = (b.scoreMarginal ?? 0) - (a.scoreMarginal ?? 0);
     if (Math.abs(diffScore) > CROSS_TRAINING_SCORE_EPSILON) {
       return diffScore;
     }
 
-    // Desempate por Aprendizaje Cruzado: menor experiencia en ese sector y nivel de dificultad
     if (a.expCombo !== b.expCombo) {
       return a.expCombo - b.expCombo;
     }
     if (a.expSector !== b.expSector) {
       return a.expSector - b.expSector;
     }
-
-    // Menor tasa de ocupación proyectada U_i
     if (Math.abs(a.uNuevo - b.uNuevo) > 0.001) {
       return a.uNuevo - b.uNuevo;
     }
-
     return diffScore;
   });
 
-  const winner = evaluaciones[0];
+  const winner = viable[0];
   return {
     selected: winner.aux,
     tiempoFaseIndividual: winner.tiempoFase,
-    scoreMarginal: Math.round(winner.scoreMarginal * 10000) / 10000,
+    scoreMarginal: Math.round((winner.scoreMarginal ?? 0) * 10000) / 10000,
     scorePreferencia: winner.prefScore,
     ocupacionProyectadaPct: Math.round(winner.uNuevo * 1000) / 10,
   };
@@ -474,7 +558,6 @@ export async function autoAssignOrder(pedidoId: string) {
     throw new Error("No hay auxiliares activos disponibles para asignación.");
   }
 
-  // Calcular media de dificultad del lote activo + este pedido
   const totalActivos = auxiliaresState.reduce(
     (sum, a) => sum + a.pedidosActivosCount,
     0
@@ -489,7 +572,8 @@ export async function autoAssignOrder(pedidoId: string) {
   const decision = evaluateBestCandidateForOrder(
     auxiliaresState,
     pedido,
-    mediaDificultadLote
+    mediaDificultadLote,
+    []
   );
 
   if (!decision) {
@@ -547,10 +631,9 @@ export async function autoAssignOrder(pedidoId: string) {
 
 /**
  * Reparto automático masivo bajo el Modelo Flow-Shop Bidireccional:
- * 1. Priorización jerárquica EDD (Cubetas ETA <=48h, 48-120h, >120h) + LPT por Fase Activa + Score Dificultad.
+ * 1. Priorización jerárquica EDD (Cubetas ETA <=48h, 48-120h, >120h) + Cuellos de Botella + LPT + Score Dificultad.
  * 2. Evaluación secuencial con Score Marginal de Conveniencia (wp=0.35, wt=0.40, ws=0.25).
- * 3. Respeto estricto del techo de capacidad diaria Cap_i (336 min Aux 1; 480 min Aux 2..5):
- *    si ningún auxiliar tiene cupo, el pedido permanece SIN_ASIGNAR.
+ * 3. Respeto estricto del techo de capacidad diaria Cap_i (336 min Aux 1; 480 min Aux 2..5).
  * 4. Desempate por Aprendizaje Cruzado (rotación de sector y dificultad).
  */
 export async function autoAssignPendingOrders() {
@@ -591,9 +674,14 @@ export async function autoAssignPendingOrders() {
     };
   }
 
+  // 1. Construir estado actual de los auxiliares activos
+  const auxiliaresState = await buildAuxiliaresRuntimeState();
+  if (auxiliaresState.length === 0) {
+    throw new Error("No hay auxiliares activos disponibles para asignación.");
+  }
+
   const now = new Date();
 
-  // Calcular tiempo estándar base de la fase activa para ordenar justamente bajo LPT dentro de cada cubeta EDD
   const tiempoEstandarFase = (p: any) => {
     const fase = p.faseActual || "FASE_1_GRABACION";
     if (p.prefijoRel) {
@@ -607,15 +695,29 @@ export async function autoAssignPendingOrders() {
     return getTiempoFaseActiva(p);
   };
 
-  // 1. Ordenamiento Jerárquico EDD + LPT + Score Dificultad + FIFO
+  // Contar cuántos auxiliares tienen capacidad disponible inicial para cada pedido pendiente
+  const feasibleAuxCount = (p: any) =>
+    auxiliaresState.filter(
+      (aux) => aux.cargaMinutos + getOrderTimeForAux(aux, p) <= aux.capacidadDiaria + 1e-6
+    ).length;
+
+  // 2. Ordenamiento Jerárquico EDD + Protección Cuellos de Botella + LPT + Score Dificultad + FIFO
   pedidosSinAsignar.sort((a, b) => {
     const bucketA = getETABucket((a as any).fechaETA, now);
     const bucketB = getETABucket((b as any).fechaETA, now);
     if (bucketA !== bucketB) {
-      return bucketA - bucketB; // Grupo 1 (<=48h) -> Grupo 2 (48-120h) -> Grupo 3 (>120h)
+      return bucketA - bucketB;
     }
 
-    // Si ambos tienen fechaETA dentro de la misma cubeta y uno vence mucho antes, LPT sigue mandando según Sección 4.2.b
+    // Dentro de la misma cubeta de urgencia, priorizar pedidos restringidos (<= 2 auxiliares factibles)
+    const fA = feasibleAuxCount(a);
+    const fB = feasibleAuxCount(b);
+    const bottleneckA = fA > 0 && fA <= 2 ? fA : 99;
+    const bottleneckB = fB > 0 && fB <= 2 ? fB : 99;
+    if (bottleneckA !== bottleneckB) {
+      return bottleneckA - bottleneckB;
+    }
+
     const tA = tiempoEstandarFase(a);
     const tB = tiempoEstandarFase(b);
     if (Math.abs(tB - tA) > 0.01) {
@@ -624,10 +726,9 @@ export async function autoAssignPendingOrders() {
 
     const diffScore = (b.scoreDificultad || 0) - (a.scoreDificultad || 0);
     if (Math.abs(diffScore) > 0.01) {
-      return diffScore; // Mayor complejidad primero
+      return diffScore;
     }
 
-    // Desempate por ETA más próxima (si existe) y luego FIFO de ingreso
     if ((a as any).fechaETA && (b as any).fechaETA) {
       const etaDiff =
         new Date((a as any).fechaETA).getTime() -
@@ -637,12 +738,6 @@ export async function autoAssignPendingOrders() {
 
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   });
-
-  // 2. Construir estado completo de auxiliares activos
-  const auxiliaresState = await buildAuxiliaresRuntimeState();
-  if (auxiliaresState.length === 0) {
-    throw new Error("No hay auxiliares activos disponibles para asignación.");
-  }
 
   // Calcular dificultad media del lote diario completo (activos en cola + lote pendiente)
   const totalActivosInicial = auxiliaresState.reduce(
@@ -671,12 +766,16 @@ export async function autoAssignPendingOrders() {
     motivo: string;
   }> = [];
 
-  // 3. Asignación secuencial evaluando Score_{i,j,k} y techo Cap_i
-  for (const pedido of pedidosSinAsignar) {
+  // 3. Asignación secuencial evaluando Score_{i,j,k}, lookahead de cuellos de botella y techo Cap_i
+  for (let idx = 0; idx < pedidosSinAsignar.length; idx++) {
+    const pedido = pedidosSinAsignar[idx];
+    const remainingOrders = pedidosSinAsignar.slice(idx + 1);
+
     const decision = evaluateBestCandidateForOrder(
       auxiliaresState,
       pedido,
-      mediaDificultadLote
+      mediaDificultadLote,
+      remainingOrders
     );
 
     if (!decision) {
@@ -684,7 +783,8 @@ export async function autoAssignPendingOrders() {
         pedidoId: pedido.id,
         codigoCompleto: pedido.codigoCompleto,
         faseActual: pedido.faseActual || "FASE_1_GRABACION",
-        motivo: "Capacidad diaria máxima alcanzada en todos los auxiliares compatibles.",
+        motivo:
+          "Capacidad diaria máxima alcanzada en todos los auxiliares compatibles.",
       });
       continue;
     }
