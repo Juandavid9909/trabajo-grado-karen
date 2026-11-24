@@ -494,7 +494,7 @@ export default function RepartoDashboardPage() {
               Balance de Ocupación y Dificultad por Auxiliar
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
-              Techo máximo estricto por jornada: 336 min (Auxiliar 1) y 480 min (Auxiliares 2 a 5).
+              Capacidad de referencia proporcional por jornada: 336 min (Auxiliar 1) y 480 min (Auxiliares 2 a 5).
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-semibold">
