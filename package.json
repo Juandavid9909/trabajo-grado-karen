@@ -10,7 +10,9 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "pedidos:reset": "tsx scripts/reset-pedidos.ts",
+    "pedidos:reset-fase": "tsx scripts/reset-pedidos.ts --keep-phase"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
