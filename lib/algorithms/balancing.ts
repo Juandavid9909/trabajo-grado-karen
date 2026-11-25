@@ -3,14 +3,18 @@ import { EstadoPedido, RolUsuario, EstadoEtapa } from "../types";
 import { calculatePhaseTimeForAuxiliar } from "./sla";
 import { calculatePreferenceScore } from "./preferences";
 
-// Pesos de la función objetivo jerárquica Z2 - Z1 (Pág. 7 del modelo):
-// El balanceo de tiempo (RMSE + Brecha max-min de ocupación U_i) tiene prioridad dominante (peso 12.0),
-// seguido del balanceo bidireccional de dificultad S̄_i (peso 1.0) y la afinidad Pref_{i,j} (peso 0.30).
+// Ponderadores normalizados (Σ w = 1.00 = 100%) con el Balanceo de Tiempo como Objetivo Principal:
 export const BALANCER_WEIGHTS = {
-  wt: 12.0, // Objetivo Principal #1: Minimizar dispersión y brecha de ocupación U_i entre auxiliares
-  ws: 1.0,  // Objetivo Secundario #2: Minimizar dispersión y brecha de dificultad promedio S̄_i
-  wp: 0.30, // Objetivo Terciario #3: Maximizar afinidad operativa Pref_{i,j}
+  wt: 0.60, // 60% - Objetivo Principal #1: Equidad de Tiempo / Ocupación (U_i)
+  ws: 0.22, // 22% - Objetivo Secundario #2: Equidad Bidireccional de Dificultad (S̄_i)
+  wp: 0.18, // 18% - Objetivo Terciario #3: Afinidad y Preferencia Operativa (Pref_{i,j})
 } as const;
+
+// Umbrales de referencia para adimensionalizar (normalizar) las desviaciones a la misma escala que Pref ∈ [0, 1]:
+// - TIME_DISBALANCE_REF = 0.03 (3% de dispersión de jornada ≈ 14 min equivale a 1.0 unidad de desbalance)
+// - DIFF_DISBALANCE_REF = 0.60 (0.60 puntos de brecha en dificultad S̄ equivale a 1.0 unidad de desbalance)
+const TIME_DISBALANCE_REF = 0.03;
+const DIFF_DISBALANCE_REF = 0.60;
 
 export interface AuxiliarCargaSummary {
   id: string;
@@ -352,21 +356,24 @@ function computeGlobalBalanceCost(
   const sVec = auxState.map((_, i) =>
     counts[i] > 0 ? sumasDif[i] / counts[i] : mediaLote
   );
-  const rangeS = (Math.max(...sVec) - Math.min(...sVec)) / 4.0;
-  const rmseS =
-    Math.sqrt(
-      sVec.reduce((s, v) => s + Math.pow(v - mediaLote, 2), 0) / m
-    ) / 4.0;
+  const rangeS = Math.max(...sVec) - Math.min(...sVec);
+  const rmseS = Math.sqrt(
+    sVec.reduce((s, v) => s + Math.pow(v - mediaLote, 2), 0) / m
+  );
 
   const avgPref = nAssigned > 0 ? totalPref / nAssigned : 0;
   const avgCrossPen = nAssigned > 0 ? crossTrainingPenalty / nAssigned : 0;
 
-  const timeDisbalance = 0.55 * rmseU + 0.35 * rangeU + 0.10 * meanU;
-  const diffDisbalance = 0.55 * rmseS + 0.45 * rangeS;
+  // Normalización por umbral de referencia para que los 3 indicadores estén en la misma magnitud
+  // y los pesos porcentuales (0.60 + 0.22 + 0.18 = 1.00) actúen fielmente al 100%:
+  const timeDisbalanceNorm =
+    (0.55 * rmseU + 0.35 * rangeU + 0.10 * meanU) / TIME_DISBALANCE_REF;
+  const diffDisbalanceNorm =
+    (0.55 * rmseS + 0.45 * rangeS) / DIFF_DISBALANCE_REF;
 
   return (
-    BALANCER_WEIGHTS.wt * timeDisbalance +
-    BALANCER_WEIGHTS.ws * diffDisbalance -
+    BALANCER_WEIGHTS.wt * timeDisbalanceNorm +
+    BALANCER_WEIGHTS.ws * diffDisbalanceNorm -
     BALANCER_WEIGHTS.wp * avgPref +
     avgCrossPen
   );
