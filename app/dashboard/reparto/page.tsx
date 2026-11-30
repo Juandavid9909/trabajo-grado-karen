@@ -8,6 +8,8 @@ import {
   Play,
   AlertTriangle,
   RotateCw,
+  RotateCcw,
+  RefreshCcw,
   Search,
   CheckCircle,
   CalendarClock,
@@ -19,6 +21,7 @@ export default function RepartoDashboardPage() {
   const [pedidos, setPedidos] = useState<any[]>([]);
   const [auxiliaresList, setAuxiliaresList] = useState<any[]>([]);
   const [distributing, setDistributing] = useState(false);
+  const [resettingMode, setResettingMode] = useState<"keep-phase" | "full" | null>(null);
   const [reassigningId, setReassigningId] = useState<string | null>(null);
   const [targetAuxiliarId, setTargetAuxiliarId] = useState<string>("");
   const [actionMessage, setActionMessage] = useState<{
@@ -102,6 +105,43 @@ export default function RepartoDashboardPage() {
       });
     } finally {
       setDistributing(false);
+    }
+  };
+
+  // Restaurar pedidos a SIN_ASIGNAR (conservando fase actual o reiniciando desde Fase 1)
+  const handleResetOrders = async (keepPhase: boolean) => {
+    const confirmMsg = keepPhase
+      ? "¿Deseas liberar la asignación de todos los pedidos activos manteniendo la fase en la que se encuentran actualmente?"
+      : "¿Deseas reiniciar TODOS los pedidos desde cero (Fase 1: Grabación y estado Sin Asignar)?";
+
+    if (!window.confirm(confirmMsg)) return;
+
+    setResettingMode(keepPhase ? "keep-phase" : "full");
+    setActionMessage(null);
+    try {
+      const res = await fetch("/api/reparto/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keepPhase }),
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        throw new Error(result.error || "Error al restaurar los pedidos");
+      }
+
+      setActionMessage({
+        type: "success",
+        text: result.message,
+      });
+      await fetchData();
+    } catch (err: any) {
+      setActionMessage({
+        type: "error",
+        text: err.message || "Error al restaurar los pedidos",
+      });
+    } finally {
+      setResettingMode(null);
     }
   };
 
@@ -341,20 +381,59 @@ export default function RepartoDashboardPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           <button
             onClick={fetchData}
-            disabled={loading}
-            className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
+            disabled={loading || distributing || resettingMode !== null}
+            className="p-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
             title="Actualizar datos"
           >
             <RotateCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
 
           <button
+            onClick={() => handleResetOrders(true)}
+            disabled={
+              loading ||
+              distributing ||
+              resettingMode !== null ||
+              pedidos.length === 0
+            }
+            className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs sm:text-sm font-semibold shadow-2xs transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Deja los pedidos activos como Sin Asignar conservando la fase en la que van"
+          >
+            {resettingMode === "keep-phase" ? (
+              <div className="w-4 h-4 border-2 border-amber-900/30 border-t-amber-900 rounded-full animate-spin" />
+            ) : (
+              <RotateCcw className="w-4 h-4 text-amber-700" />
+            )}
+            Liberar Asignación (Mantener Fase)
+          </button>
+
+          <button
+            onClick={() => handleResetOrders(false)}
+            disabled={
+              loading ||
+              distributing ||
+              resettingMode !== null ||
+              pedidos.length === 0
+            }
+            className="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs sm:text-sm font-semibold shadow-2xs transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Restaura todos los pedidos a Fase 1: Grabación y estado Sin Asignar"
+          >
+            {resettingMode === "full" ? (
+              <div className="w-4 h-4 border-2 border-rose-900/30 border-t-rose-900 rounded-full animate-spin" />
+            ) : (
+              <RefreshCcw className="w-4 h-4 text-rose-700" />
+            )}
+            Reiniciar Todo (Fase 1)
+          </button>
+
+          <button
             onClick={handleAutoAssignAll}
             disabled={
               distributing ||
+              resettingMode !== null ||
               loading ||
               !data?.pedidosSinAsignar ||
               data.pedidosSinAsignar.length === 0
